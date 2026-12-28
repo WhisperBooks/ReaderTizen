@@ -34,7 +34,7 @@ import {
 } from './Epub';
 import {CallFailed} from './Books';
 import {log, tidy} from './Log';
-import {Sound, SoundState} from './Sound';
+import {Sound, SoundState, SoundFile} from './Sound';
 import {Slicer} from './Slice';
 import {ReadAt} from './Zip';
 
@@ -200,8 +200,8 @@ export class Book {
   private zip: EpubArchive | null = null;
   /** Reads the open book's bytes (null = none open). */
   private readAt: ReadAt | null = null;
-  /** Where each sound lies in the book, by its address: its offset and its size - until its index was said. */
-  private soundAt: Record<string, {offset: number; size: number}> = {};
+  /** The open book's sounds as the reader reads them, by their paths (an index once looked at is kept while it is open). */
+  private soundFiles = new Map<string, SoundFile>();
   /** Its /slice addresses. */
   private sliceFor: SliceFor | null = null;
   /** The book is open (its package read). */
@@ -413,7 +413,8 @@ export class Book {
     this.generation++;
     this.zip = null;
     this.readAt = null;
-    this.soundAt = {};
+    this.soundFiles.clear();
+    this.sound.forget();
     this.sliceFor = null;
     this.isOpen = false;
     this.chapterList = [];
@@ -610,7 +611,16 @@ export class Book {
         const url = sliceFor(offset, entry.size, audioType(audio) || 'audio/mp4');
         if (url) {
           this.audioUrls.set(audio, url);
-          this.soundAt[url] = {offset: offset, size: entry.size};
+          const readAt = this.readAt;
+          let file = this.soundFiles.get(audio);
+          if (!file && readAt) {
+            const from = offset;
+            file = {read: (at, length) => readAt(from + at, length), size: entry.size};
+            this.soundFiles.set(audio, file);
+          }
+          if (file) {
+            this.sound.know(url, file);
+          }
           log(`sound: ${audio} at ${offset}, ${(entry.size / 1048576).toFixed(1)} MB`);
         } else {
           this.audioWhy.set(audio, 'its library has no /slice for this book');
@@ -637,40 +647,6 @@ export class Book {
     if (url && url !== this.sound.url) {
       this.sound.prepare(url, clip.begin, this.rate);
     }
-  }
-
-  /**
-   * Says in the log how large the playing sound's index is and where it
-   * lies, once a file: what its first sound waited for. Read after that
-   * sound has come, so that it never holds it up.
-   */
-  private sayIndex(): void {
-    const at = this.soundAt[this.sound.url];
-    const readAt = this.readAt;
-    if (!at || !readAt) {
-      return;
-    }
-    delete this.soundAt[this.sound.url];
-    // Walks the MP4's boxes to its index, eight at most.
-    const walk = async (): Promise<void> => {
-      let offset = 0;
-      for (let i = 0; i < 8 && offset + 16 <= at.size; i++) {
-        const b = await readAt(at.offset + offset, 16);
-        const four = (p: number): number => b[p] * 0x1000000 + ((b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]);
-        const type = String.fromCharCode(b[4], b[5], b[6], b[7]);
-        const size = four(0) === 1 ? four(8) * 0x100000000 + four(12) : four(0);
-        if (type === 'moov') {
-          log(`sound: its index is ${(size / 1048576).toFixed(1)} MB, at the ${offset < at.size / 2 ? 'start' : 'END'} of the file`);
-          return;
-        }
-        // (a box's size is the file's word: never followed backwards or on the spot)
-        if (size < 8) {
-          return;
-        }
-        offset += size;
-      }
-    };
-    walk().catch(() => undefined);
   }
 
   /**
@@ -1077,9 +1053,6 @@ export class Book {
     this.followPlayer(s);
     if (!this.state.playing || !s.loaded || !s.settled) {
       return;
-    }
-    if (s.moving) {
-      this.sayIndex();
     }
     const clips = this.clips;
     const time = s.time;

@@ -149,7 +149,7 @@ before "successfully launched").
 AN INSTALL TAKES AWAY WHAT THE READER KEPT, as far as seen: Samsung's page says
 that installing over an app uninstalls the old one, and the second start of
 2026-12-28 had a new id and no servers. After `npm run tv` the servers are
-paired again. (That a start WITHOUT an install keeps them: TO SEE.)
+paired again. (A start without an install keeps the pairing: 1.0.2, his word.)
 
 ### Looking inside, while it runs
 

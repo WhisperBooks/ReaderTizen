@@ -55,7 +55,8 @@ the TV's. Back HELD is the TV's Exit: it ends the app at once.
 - Back in the library asks "Exit epubunum?" - Samsung's Return key policy:
   from the home page it must show a popup, and only Yes ends the app.
 - SEEN: all 16 keys registered; the arrows, OK and digits came; a held arrow
-  repeats. TO SEE: Play / Pause, the channel key, OK held on a cover.
+  repeats; Play / Pause and the channel key work (1.0.2, his word). TO SEE: OK
+  held on a cover.
 
 ## 4. The cross-origin rule - NOT HELD ON THE OWNER'S TV
 
@@ -86,17 +87,26 @@ does not. The Public library sends the headers: it reads either way.
   493.6 MB and 9 hours, from a PicoPanel at two bars of WiFi, the TV on WiFi too:
   the index here after 11.3 s, the first sound after 13.4 s; after the panel
   had been away 16.0 and 16.8 s. The player fetches the whole index (a size for
-  every 1/43 s of sound) before it plays. Zip 02's log says how large it is.
+  every 1/43 s of sound: 5.4 MB for 9 hours) before it plays.
+- SO A LONG SOUND IS FED (zip 03; src/Feed.ts, src/Mp4.ts): an index of 256 KB or
+  more is not left to the player. The reader reads the few KB of it that say where
+  the wanted place lies, then the sound, and gives it by MediaSource, 300 s ahead.
+  In Chrome over a link of 500 KB/s, a 9 hour book: 33.3 s to the first sound by its
+  address, 0.6 s fed. A TV that refuses, says an error, or gives no sound in 8 s has
+  the file's address as before ("this TV is not to be fed"). TO SEE on the TV: all
+  of it - that the sound comes, the word keeps with the voice (the encoder's first
+  frame is taken off: 23 ms), other speeds, how much the player holds ("is full").
 - THE TV FETCHES FAR AHEAD, SEEN: the panel's plug pulled with some 66 s played,
   the sound went on to 461 s - some 6.5 minutes, 6 MB. Then "stalled",
   "waiting", the clock still; no error. The box came 3 s later, the place kept,
   and Carry on read on from it once the panel was back.
 - THE SPEED is the element's playbackRate, the pitch kept; Samsung's page
-  "Playback Using Audio Elements" has it at 0.5 and 2. TO HEAR: the LG plays
-  every speed but 1 silent.
+  "Playback Using Audio Elements" has it at 0.5 and 2. HEARD at other speeds
+  on his TV (1.0.2, his word); the LG plays every speed but 1 silent.
 - THE SCREEN SAVER is held off while a book plays
   (webapis.appcommon.setScreenSaver), given back 5 s after it stops. No
-  privilege is wanted. SEEN: the TV took both. TO SEE: a long book.
+  privilege is wanted. SEEN: the TV took both. The TV's own setting is
+  "after 2 hours with a still image" (his word), and a page being read is not still.
 
 ## 6. The icon
 
@@ -104,7 +114,11 @@ SEEN: the app pinned to Home, its icon BLANK (1.0.1: 117 x 117, RGB - the size
 Samsung's design Q&A has for an app being tried). Samsung's pages say no more of
 it. Zip 02: 512 x 512, square, RGBA, as jellyfin-tizen's own icon.png is (looked
 at); another app's notes say 117 x 117 without alpha did not show and the
-launcher wants a square of 512 (edivad1999/nightjar-tizen pull 26). TO SEE.
+launcher wants a square of 512 (edivad1999/nightjar-tizen pull 26). STILL BLANK
+on Home with it (1.0.2); it starts the reader all the same. Another sideloaded
+app's tile is blank from its first opening until the TV is restarted
+(Moonfin-Client/Smart-TV issue 859). TO SEE: the icon in Apps; the tile after a
+restart, before the reader is opened. A store app has its own, uploaded.
 
 ## 7. The store - later
 

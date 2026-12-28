@@ -80,12 +80,8 @@ ReaderWebOS has link 3.
 
 ## Next
 
-1. Not tried on the TV yet: the speed's sound, Play / Pause, the channel key, a
-   book left playing past the screen saver's time, whether a plain restart
-   keeps the pairing.
-2. The long book's first sound (Tizen.md 5), once 02's log has said the index's
-   size and place. Ways: Creator writes a sound file a chapter; or the reader
-   feeds the player itself (MSE) from an index it keeps - much more code.
+1. Zip 03 on the TV: Tizen.md 5's TO SEE.
+2. Home's blank icon (Tizen.md 6): his two looks first.
 3. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 4. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
@@ -104,6 +100,8 @@ ReaderWebOS has link 3.
 - ReaderWebOS: LINK 3. Its 1.0.53, with LG for QA, speaks link 2:
   bookmanagerd 0.0.82 answers its /books 400 "no library given". The same
   change as here is made and tried there as its zip 55, not delivered.
+- ReaderWebOS, from zip 03: a long sound fed (Feed.ts, Mp4.ts, Sound.ts) - once this
+  TV has run it, and the LG's MediaSource is looked at.
 - ReaderWebOS, from zip 02: the player first, a server known to be away not waited
   for, an audiobook named as one.
 - Epubunum, notes/Link-libraries.md's table and notes/OtherPlatforms.md's
@@ -169,4 +167,33 @@ Servers.ts, tools/make_icons.py.
   "has gone" after 0.3 s; zip 01's playing test again.
 - NOT KNOWN UNTIL THE TV: what the 1.1 s come to there; the icon.
 
-Last number used: 2
+## Zip 03 (on top of zip 02): a long book's sound without its whole index
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md,
+notes/Toolchain.md, src/Book.ts, Sound.ts; NEW: src/Feed.ts, src/Mp4.ts.
+- THE OWNER 2026-12-28: 10:18 "13 seconds to start"; 10:44 "Everything worked
+  although it did read public yet again"; 10:53 the icon still blank on Home;
+  14:50 "next".
+- Mp4.ts: finds a time in an .m4a's tables by reading 16 KB pages of them, and writes
+  its AAC frames as fragments. One plain AAC track, one plain edit entry; anything
+  else, and any index under 256 KB, is played by its address as before.
+- Feed.ts: the fragments given through MediaSource: 4 s first, then 20 s each, 300 s
+  ahead, 30 s behind; a seek is read for first; a failed read is asked again every
+  2 s; a full player is kept less ahead.
+- Sound.ts: chooses, and goes back to the address (for the rest of the run) when the
+  TV refuses, errs or stays silent 8 s. The index looked at is kept while the book is
+  open: Carry on does not read it again.
+- The sound now comes by signed /book calls, not by /slice, when it is fed: a session
+  that ends does not end the sound.
+- Book.sayIndex (02) is gone: Sound says the index's size and place.
+- SEEN HERE: a made 9 hour .m4b (5.4 MB of index, at the start and at the end): the
+  frames of the fragments against ffprobe's of the file - times, sizes and bytes the
+  same, at 0, 459, 31000 and 32570 s. In Chrome, bookmanagerd behind a link of
+  500 KB/s: the first sound 0.6 s after the address (33.3 s without), chapter 20
+  0.8 s after it was asked for, sentences and paragraphs stepped quickly, the chapter
+  before and after, the server killed and Carry on (0.3 s), a refusing player, a full
+  one, the file's end and back from it, a short book by its address. Zips 01's and
+  02's tests again.
+- NOT KNOWN UNTIL THE TV: Tizen.md 5.
+
+Last number used: 3

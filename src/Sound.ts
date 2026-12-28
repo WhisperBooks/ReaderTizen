@@ -5,19 +5,43 @@
 // already loaded is a seek; another file is another address given to the
 // same element.
 //
-// A TV'S CLOCK MAY MOVE IN STEPS (the owner's LG: 0.2 s; this one: TO SEE) and a word lasts about 0.3 s: THE TIME TOLD TO THE
-// BOOK IS RECKONED BETWEEN THE STEPS - from the moment the element's time
+// A TV'S CLOCK MAY MOVE IN STEPS (the owner's LG: 0.2 s; this one: TO
+// SEE) and a word lasts about 0.3 s: THE TIME TOLD TO THE BOOK IS RECKONED BETWEEN THE STEPS - from the moment the element's time
 // was last seen to change, by the page's own clock, while it plays - never
 // further than one step ahead of what the element says. The element is
 // looked at every 25 ms while it plays.
 //
 // SPEED (Reading > Speed, 0.5 - 1.5): the element's playbackRate, as
 // Samsung's page has it; the pitch kept, as an element does by itself.
-// What is heard: notes/Tizen.md 5, TO SEE (the owner's LG is silent so).
+// What is heard: notes/Tizen.md 5, TO SEE (heard there at every speed, 2026-12-28; the owner's LG is silent so).
+//
+// A LONG SOUND IS FED (zip 03 - Feed.ts, Mp4.ts): a file whose index is large
+// is not given to the element by its address, for a player fetches the whole
+// index before its first sound; the reader finds the place itself and gives
+// the element the sound piece by piece. `address` stays the file's own, so
+// that the book knows its file by it. Whatever does not go that way - another
+// kind of file, a TV that refuses - is played by its address as ever.
 //
 // A /slice ADDRESS HOLDS A PROOF: an address is never logged.
 
+import {canFeed, Feed} from './Feed';
 import {log, tidy} from './Log';
+import {ReadSound, SoundIndex} from './Mp4';
+
+/** A sound's file as the book reads it: its bytes, by the reader's own calls. */
+export interface SoundFile {
+  /** Reads bytes of it. */
+  read: ReadSound;
+  /** Its size. */
+  size: number;
+  /** Its index, once looked for (null in it = to be played by its address). */
+  index?: Promise<SoundIndex | null>;
+}
+
+/** An index smaller than this is left to the player, bytes (half a second of a slow panel's). */
+const FEED_FROM = 262144;
+/** Fed, and not one sound after this long though the player has some: played by its address, ms. */
+const FED_SILENT_MS = 8000;
 
 /** What the player is doing, for the screen and the book. */
 export interface SoundState {
@@ -84,6 +108,14 @@ export class Sound {
   private listeners: SoundListener[] = [];
   /** The state, replaced at every change. */
   private state: SoundState = NONE;
+  /** The files that may be fed, by their addresses (told by the book). */
+  private files: Record<string, SoundFile> = {};
+  /** What feeds the element now (null = it has the file's address). */
+  private feed: Feed | null = null;
+  /** This TV refused to be fed: every file by its address, for this run. */
+  private refused = false;
+  /** When it began to play fed without a sound yet (ms; 0 = not so). */
+  private silentSince = 0;
   /** Told when the player cannot play what it was given (in words; no address in them). */
   onError: (words: string) => void = () => undefined;
 
@@ -94,6 +126,20 @@ export class Sound {
   listen(listener: SoundListener): void {
     this.listeners.push(listener);
     listener(this.state);
+  }
+
+  /**
+   * Tells of a file that may be fed.
+   * @param url its address.
+   * @param file how it is read.
+   */
+  know(url: string, file: SoundFile): void {
+    this.files[url] = file;
+  }
+
+  /** Forgets every file told of (the book closed). */
+  forget(): void {
+    this.files = {};
   }
 
   /** The address loaded ('' = none). */
@@ -168,6 +214,10 @@ export class Sound {
       const error = audio.error;
       const words = 'code ' + (error ? error.code : '?') + (error && error.message ? ' ' + tidy(error.message) : '');
       log('sound: ERROR ' + words + ' at ' + at() + ' s');
+      if (this.feed) {
+        this.byAddress('it says ' + words);
+        return;
+      }
       this.watch(false);
       this.onError(words);
     });
@@ -202,6 +252,15 @@ export class Sound {
       }
       this.seenTime = own;
       this.seenAt = now;
+    }
+    if (this.feed && plays && !this.moving && audio.buffered.length && audio.readyState > 2) {
+      this.silentSince = this.silentSince || now;
+      if (now - this.silentSince > FED_SILENT_MS) {
+        this.byAddress('no sound came of it');
+        return;
+      }
+    } else {
+      this.silentSince = 0;
     }
     let time = own;
     if (plays && this.moving) {
@@ -343,9 +402,84 @@ export class Sound {
     // never autoplay: the start of the file would be heard before the seek - seekNow plays
     audio.autoplay = false;
     this.playWhenReady = play;
-    audio.src = url;
+    this.unfeed();
+    const file = this.refused ? undefined : this.files[url];
+    if (!file) {
+      this.give(url);
+      this.setRate(rate);
+      return;
+    }
+    // (another file's sound, and its end, are not this one's while its index is looked at)
+    audio.removeAttribute('src');
     audio.load();
     this.setRate(rate);
+    if (!file.index) {
+      file.index = SoundIndex.open(file.read, file.size, FEED_FROM).then((got) => {
+        if (!got.index) {
+          log('sound: by its address - ' + got.why);
+          if (got.why.indexOf('its index was not read') === 0) {
+            // (its server away, say: looked for again the next time)
+            file.index = undefined;
+          }
+          return null;
+        }
+        const it = got.index;
+        const can = canFeed(it.mime);
+        log(`sound: its index is ${(it.size / 1048576).toFixed(1)} MB, at the ${it.atEnd ? 'END' : 'start'} of the file - ` +
+          (can ? 'read where it is wanted, the sound fed to the player' : 'this TV takes no pieces of ' + it.mime));
+        return can ? it : null;
+      });
+    }
+    void file.index.then((index) => {
+      if (this.address !== url || this.feed) {
+        return;
+      }
+      if (!index || this.refused) {
+        this.give(url);
+      } else {
+        const feed = new Feed(index, audio, Math.max(0, this.pendingSeek), (why) => this.byAddress(why));
+        this.feed = feed;
+        this.give(feed.address);
+      }
+      this.setRate(this.state.rate);
+    });
+  }
+
+  /**
+   * Has the element load an address.
+   * @param address the file's, or a feed's.
+   */
+  private give(address: string): void {
+    const audio = this.element();
+    audio.src = address;
+    audio.load();
+  }
+
+  /** Ends the feeding, when there is one. */
+  private unfeed(): void {
+    this.silentSince = 0;
+    if (this.feed) {
+      this.feed.close();
+      this.feed = null;
+    }
+  }
+
+  /**
+   * The TV will not be fed: the file's address given to it, from the same
+   * place, and every file so for the rest of this run.
+   * @param why for the log.
+   */
+  private byAddress(why: string): void {
+    const url = this.address;
+    const audio = this.audio;
+    if (!url || !audio || !this.feed) {
+      return;
+    }
+    const plays = this.playWhenReady || !audio.paused;
+    const at = this.pendingSeek >= 0 ? this.pendingSeek : this.seenTime;
+    log('sound: this TV is not to be fed - ' + why + ': played by its address from now on');
+    this.refused = true;
+    this.load(url, at, this.state.rate, plays);
   }
 
   /** Pauses. */
@@ -386,6 +520,7 @@ export class Sound {
     this.playWhenReady = false;
     this.moving = false;
     this.watch(false);
+    this.unfeed();
     this.set({...NONE, rate: this.state.rate});
     if (!audio || !had) {
       return;
