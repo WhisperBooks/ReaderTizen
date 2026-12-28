@@ -44,7 +44,7 @@
 // A COVER'S ELEMENT IS KEPT while its book is as it was: a list that
 // comes, a proof, a cover that arrives leave the others as they are.
 
-import {onBooksChanged, theReading} from './Books';
+import {isAudiobook, onBooksChanged, theReading} from './Books';
 import {openBox} from './Box';
 import {coverOf, onCoversChanged, pruneCovers, wantCovers} from './Covers';
 import {bigBook, columnCount, libraryOrder, onLibraryLook, showUnavailable} from './LibraryLook';
@@ -71,6 +71,10 @@ const GRID_H = 1080 - GRID_TOP;
 const NEAR_ROWS = 4;
 /** The made covers' colours (a book without a cover: its title and author on a plain colour - 3.9). */
 const MADE = ['#7a3b2e', '#2e5a7a', '#3f6b3a', '#6a4a7c', '#7a6a2e', '#2e6f6a', '#7a2e55', '#4a4f7c'];
+
+/** An audiobook's mark on its cover: headphones. */
+const HEADPHONES = '<svg viewBox="0 0 24 24"><path d="M4 14 V12 A8 8 0 0 1 20 12 V14" fill="none" stroke="currentColor" ' +
+  'stroke-width="2"/><rect x="3" y="13" width="5" height="7" rx="1.5"/><rect x="16" y="13" width="5" height="7" rx="1.5"/></svg>';
 
 /** Where a cover lies in the grid: its first row and column, how many of each it takes. */
 interface Place {
@@ -583,6 +587,12 @@ function drawCell(cell: Cell, book: Entry): void {
       made.appendChild(make('div', 'madeauthor', book.author));
     }
     cell.el.appendChild(made);
+  }
+  if (isAudiobook(book.book)) {
+    // (zip 05, the owner's "mark": it may stand beside the book with words of the same name)
+    const mark = make('div', 'audiomark');
+    mark.innerHTML = HEADPHONES;
+    cell.el.appendChild(mark);
   }
   if (!book.available) {
     const shade = make('div', 'away');

@@ -1233,9 +1233,15 @@ export function startPage(tv: string): void {
     if (!isOpen) {
       return;
     }
-    if (book.current.playing) {
-      book.togglePlay();
+    if (!book.current.playing) {
+      // (paused, and asked for by an address that had ended, most likely: let go of - Play asks by a new one, and
+      // says so if that is no good either)
+      log('page: a paused book\'s sound went wrong - asked for anew at Play');
+      void sound.stop();
+      void book.renewAudio();
+      return;
     }
+    book.togglePlay();
     // is its server there at all? (a player says only that it could not read on)
     askSource('the player could not read on (' + words + ')', () => badSound(words));
   };

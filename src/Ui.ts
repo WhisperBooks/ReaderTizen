@@ -13,6 +13,7 @@
 // (What a held key sends on this remote is not known yet: the hold waits
 // for the key's "up", not for repeats.)
 
+import {log} from './Log';
 import {codeOf} from './Tv';
 
 /** The remote's keys, as Tv.codeOf gives them (and a computer keyboard's stand-ins). */
@@ -362,6 +363,36 @@ export function listenForKeys(onAny: (code: number, e: KeyboardEvent) => void): 
     const now = was.layer.chosen();
     return layers[layers.length - 1] === was.layer && !!now && now.key === was.item.key;
   };
+  // A KEY WHILE THE READER IS HIDDEN is not for it (zip 05): the OK that opens the app again on the TV's own
+  // screen reached it, and opened a page's menu (the owner, 1.0.4) - nor is the rest of that press, once it shows.
+  // Caught before any other listener.
+  let stray = 0;
+  document.addEventListener('keydown', (e) => {
+    const code = codeOf(e);
+    if (document.hidden) {
+      if (stray !== code) {
+        log('key: ' + code + ' while the reader is hidden - not taken');
+      }
+      stray = code;
+    } else if (!(stray && stray === code && e.repeat)) {
+      stray = 0;
+      return;
+    }
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (stray && codeOf(e) === stray) {
+      stray = 0;
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    // (an OK held as it went is let go of)
+    if (document.hidden) {
+      settle();
+    }
+  });
   document.addEventListener('keyup', (e) => {
     // OK up before HOLD_MS: a press
     if (codeOf(e) === KEY.OK && waiting) {

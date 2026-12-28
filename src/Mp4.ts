@@ -13,6 +13,7 @@
 // checked before it is used.
 
 import {Box, join, PAGE, Pages, u32} from './Boxes';
+import {FedSound} from './Feed';
 
 /** A table: where its entries begin, and how many there are. */
 interface Table {
@@ -66,7 +67,7 @@ function box(type: string, ...parts: Uint8Array[]): Uint8Array {
 }
 
 /** The index of one sound file, read as it is wanted. */
-export class SoundIndex {
+export class SoundIndex implements FedSound {
   /** The sound's length, s. */
   duration = 0;
   /** What the pieces are, for the player. */
@@ -79,6 +80,10 @@ export class SoundIndex {
   early = 0;
   /** How many frames there are. */
   frames = 0;
+  /** Its pieces have their own times: no other file goes on behind it. */
+  joins = false;
+  /** (for a sound that joins) */
+  alike = '';
   /** The track's units a second. */
   private scale = 0;
   /** The frames' sizes (count entries; `same` when all are of one size). */

@@ -13,13 +13,13 @@
 //   lie all over the file, one read each. They come after the sound then
 //   (readName), "Chapter 3" until each is here. Of an .mp3: its CHAP frames,
 //   else OverDrive's markers.
-// - THE LENGTH of an .mp3: its Xing, Info or VBRI header's frames, else its
-//   bytes at the first frame's rate - the player corrects it.
+// - THE LENGTH of an .mp3: Mp3.ts - the player corrects it.
 // - A book of many .mp3 files: Folders.ts; each file is read by itself here.
 //
 // Every number is the file's word: checked before it is used.
 
 import {Box, Pages, u32} from './Boxes';
+import {Mp3Index} from './Mp3';
 
 /** A chapter. */
 export interface AudioChapter {
@@ -171,9 +171,10 @@ export async function readFacts(file: Pages, name: string, shown: string, chapte
   };
   const tags: Tags = {title: '', album: '', artist: '', albumArtist: '', composer: '', narrator: ''};
   if (/\.mp3$/i.test(name)) {
-    const sound = await readId3(file, facts, tags);
+    await readId3(file, facts, tags);
     if (chapters) {
-      facts.duration = await mp3Length(file, sound);
+      const sound = await Mp3Index.open(file);
+      facts.duration = sound.index ? sound.index.duration : 0;
     }
   } else {
     await readMp4(file, facts, tags, chapters);
@@ -451,20 +452,17 @@ function frameText(b: Uint8Array): string {
  * @param file the file.
  * @param facts they go here.
  * @param tags and its tags here.
- * @returns where its sound begins.
  */
-async function readId3(file: Pages, facts: AudioFacts, tags: Tags): Promise<number> {
+async function readId3(file: Pages, facts: AudioFacts, tags: Tags): Promise<void> {
   const h = file.length > 20 ? await file.bytes(0, 10) : new Uint8Array(10);
   const version = h[3];
   const end = 10 + seven(h, 6);
   if (h[0] !== 0x49 || h[1] !== 0x44 || h[2] !== 0x33 || end > file.length) {
-    return 0;
+    return;
   }
   if (version < 2 || version > 4 || end > TAG_MOST) {
-    return end;
+    return;
   }
-  // (2.4 may have a footer: ten bytes more)
-  const sound = end + (version === 4 && (h[5] & 16) ? 10 : 0);
   let from = file;
   let at = 10;
   let to = end;
@@ -472,7 +470,7 @@ async function readId3(file: Pages, facts: AudioFacts, tags: Tags): Promise<numb
   if (packed) {
     // each FF of the whole tag is written FF 00: put right first (the picture then lies nowhere in the file)
     if (end > WHOLE_MOST) {
-      return sound;
+      return;
     }
     const b = await file.read(10, end - 10);
     const out = new Uint8Array(b.length);
@@ -492,53 +490,6 @@ async function readId3(file: Pages, facts: AudioFacts, tags: Tags): Promise<numb
     at += version === 4 ? seven(b, 0) : u32(b, 0) + 4;
   }
   await readFrames(from, at, to, version, facts, tags, !packed);
-  return sound;
-}
-
-/** The rates of MPEG 1's layer III, kbit/s; of MPEG 2's and 2.5's. */
-const RATES = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0],
-  [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0]];
-/** MPEG 1's samples a second. */
-const HERTZ = [44100, 48000, 32000, 0];
-
-/**
- * An .mp3's length.
- * @param file the file.
- * @param from where its sound begins.
- * @returns the length, s (0 = no sound found there).
- */
-async function mp3Length(file: Pages, from: number): Promise<number> {
-  const b = await file.bytes(from, Math.min(8192, file.length - from));
-  // A frame's head: its rate, samples and size - null when there is none.
-  const frame = (p: number): {rate: number; hertz: number; samples: number; size: number; side: number} | null => {
-    if (p + 4 > b.length || b[p] !== 255 || (b[p + 1] & 0xe0) !== 0xe0 || ((b[p + 1] >> 1) & 3) !== 1) {
-      return null;
-    }
-    const version = (b[p + 1] >> 3) & 3;
-    const first = version === 3;
-    const hertz = HERTZ[(b[p + 2] >> 2) & 3] / (first ? 1 : version === 2 ? 2 : 4);
-    const rate = RATES[first ? 0 : 1][b[p + 2] >> 4];
-    const mono = b[p + 3] >> 6 === 3;
-    return version === 1 || !hertz || !rate ? null : {
-      rate: rate, hertz: hertz, samples: first ? 1152 : 576,
-      size: Math.floor((first ? 144000 : 72000) * rate / hertz) + ((b[p + 2] >> 1) & 1), side: first ? (mono ? 17 : 32) : (mono ? 9 : 17)
-    };
-  };
-  for (let p = 0; p + 4 <= b.length; p++) {
-    const f = frame(p);
-    // (another one after it: two bytes alone are no proof)
-    if (!f || (p + f.size + 4 <= b.length && !frame(p + f.size))) {
-      continue;
-    }
-    const x = p + 4 + f.side;
-    const word = x + 12 <= b.length ? String.fromCharCode(b[x], b[x + 1], b[x + 2], b[x + 3]) : '';
-    let frames = (word === 'Xing' || word === 'Info') && (b[x + 7] & 1) ? u32(b, x + 8) : 0;
-    if (!frames && p + 54 <= b.length && String.fromCharCode(b[p + 36], b[p + 37], b[p + 38], b[p + 39]) === 'VBRI') {
-      frames = u32(b, p + 50);
-    }
-    return frames ? frames * f.samples / f.hertz : (file.length - from - p) / (f.rate * 125);
-  }
-  return 0;
 }
 
 /**

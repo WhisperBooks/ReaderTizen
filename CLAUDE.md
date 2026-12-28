@@ -77,11 +77,11 @@ the Public library read, a PicoPanel of 117 paired and a book played from it,
 the panel's plug pulled and Carry on. His Mac mini's and Pi 5's bookmanagerd are
 0.0.74 and 0.0.81 - link 2, "needs updating" - and stay so for the LG until
 ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
-(Tizen.md 5).
+(Tizen.md 5). 1.0.4 RAN TOO: four hours of an audiobook, until the TV put itself off.
 
 ## Next
 
-1. Zip 04 on the TV: Tizen.md 5's TO SEE - the silence between .mp3 files above all.
+1. Zip 05 on the TV: Tizen.md 5's TO SEE - whether it takes an .mp3 fed.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
@@ -90,9 +90,12 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 - The application's id, epubunumtv.reader, until Seller Office gives its own.
 - Channel up / down as rows and chapters: mine (a Samsung remote has the key
   and an LG's sent the same).
-- AUDIOBOOKS: whether the library marks one's cover as such (Epubunum's
-  ui-audio-only.md 10: an EPUB and an audiobook of one name stand side by side);
-  the 10 s and the chapters on the arrows are that note's.
+- AUDIOBOOKS: the 10 s and the chapters on the arrows are Epubunum's
+  ui-audio-only.md's. The mark on the cover (zip 05, his "mark"): headphones, bottom right.
+- BOOKS FROM A USB STICK IN THE TV (21:44: "can this be used for storage?"): by
+  Samsung's "Handling USB Storages" and Filesystem API an app can list and read
+  one; whether the externalstorage privilege is for everyone is not looked up. Not
+  begun: his to say.
 - Carry on takes a copy of the same identifier and title only: another
   EDITION of the book has another place.
 
@@ -103,7 +106,8 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
   change as here is made and tried there as its zip 55, not delivered.
 - ReaderWebOS, from zip 03: a long sound fed (Feed.ts, Mp4.ts, Sound.ts) - once this
   TV has run it, and the LG's MediaSource is looked at. The TV has (1.0.3).
-- ReaderWebOS, from zip 04: audiobooks.
+- ReaderWebOS, from zip 04: audiobooks. From zip 05: Sound.renew (the old address).
+- Epubunum, notes/ui-audio-only.md 10: the mark on an audiobook's cover, answered here.
 - Epubunum, notes/ui-audio-only.md 8 - 9: this reader's column; that bookmanagerd and
   the PicoPanel list .m4b and .mp3 files now (its 9.4 says none does).
 - ReaderWebOS, from zip 02: the player first, a server known to be away not waited
@@ -235,4 +239,30 @@ Boxes.ts, Folders.ts.
   unfinished copy. Zips 01's to 03's tests again.
 - NOT KNOWN UNTIL THE TV: Tizen.md 5.
 
-Last number used: 4
+## Zip 05 (on top of zip 04): no silence between an audiobook's files
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/css/reader.css,
+notes/Tizen.md, notes/Toolchain.md, src/AudioBook.ts, AudioFile.ts, Book.ts, Feed.ts,
+Library.ts, Mp4.ts, Page.ts, Sound.ts, Ui.ts; NEW: src/Mp3.ts.
+- THE OWNER 2026-12-28: 21:30 the log of four hours of 1.0.4, "Slept after 4 hours";
+  21:40 "Yes, the menu opened"; 21:42 "yes 05 mark"; 21:59 the PicoPanel session's note
+  on the old address.
+- Mp3.ts: an .mp3's frames: its length, a time's place, pieces of whole frames.
+- Feed.ts: takes any FedSound (Mp4's or Mp3's). A file given to its end, `follow` finds
+  the next, which goes on behind it; `heard` says which file a time is in. A seek
+  outside what the player has empties it and begins there. A next file of another
+  rate or number of channels is given when the last has ended, as in 04.
+- Sound.ts: address, time and length told are the heard file's; `after` is the book's
+  word on the next file; a refusal is for that kind of sound alone (an .mp3 refused,
+  an .m4b is still fed); `renew`: Tizen.md 5.
+- A paused book's sound that goes wrong is let go of and asked for at Play: no box.
+- Feed.ts, a fault of zip 03: a seek to the very start after the end was not followed.
+- Ui.ts: keys while the reader is hidden, and the rest of such a press, are not taken.
+- SEEN HERE (as zip 04): 13 files joined, the clock's longest stand 9 ms, steps over
+  the joins, chapters at once where given already; the server gone, the join crossed
+  from what was given; a new session paused and playing, for an .mp3, an .m4b and a
+  book with words, fed and by address: no 401, the same place; a player that takes no
+  audio/mpeg; a mono file before a stereo one; the slow link; the tests of 01 - 04.
+- NOT KNOWN UNTIL THE TV: Tizen.md 5.
+
+Last number used: 5

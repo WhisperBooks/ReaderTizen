@@ -12,11 +12,59 @@
 // - A READ THAT FAILS (the server away) is asked again every RETRY_MS; what
 //   the player has goes on being heard, then stands still - the page's own
 //   watch says the rest (Page.watchSound).
+// - ONE FILE AFTER ANOTHER (zip 05): an .mp3's pieces (Mp3.ts) have no times
+//   of their own, so when a file is given to its end the next one is asked for
+//   (`follow`) and goes on behind it, minutes before it is heard: no silence
+//   between a book's files. `heard` says which file a time of the element is in.
 // - A TV THAT REFUSES any of it: `onRefused`, and Sound gives the element the
 //   file's address, as before zip 03.
 
 import {log, tidy} from './Log';
-import {SoundIndex} from './Mp4';
+
+/** A sound that can be given piece by piece (Mp4.ts, Mp3.ts). Its places are its own: frames, or bytes. */
+export interface FedSound {
+  /** Its length, s. */
+  duration: number;
+  /** What the pieces are, for the player. */
+  mime: string;
+  /** Its index's size, bytes (0 = it has none). */
+  size: number;
+  /** Whether that lies at the file's end. */
+  atEnd: boolean;
+  /** What its pieces' times are too late by, s. */
+  early: number;
+  /** The place after its last. */
+  frames: number;
+  /** Its pieces have no times of their own: another file may go on behind it. */
+  joins: boolean;
+  /** What must be the same in that file. */
+  alike: string;
+  /** What the player is given before the first piece. */
+  start(): Uint8Array;
+  /** The place of a time. */
+  frameAt(seconds: number): number;
+  /** The time of a place. */
+  secondsAt(place: number): number;
+  /** The sound from a place on, and the place after it. */
+  piece(first: number, seconds: number): Promise<{bytes: Uint8Array; next: number}>;
+}
+
+/** A file with its sound. */
+export interface FedFile {
+  /** Its own address, which it is known by. */
+  url: string;
+  /** Its sound. */
+  index: FedSound;
+}
+
+/** A file as it lies in what the element plays. */
+interface Stretch extends FedFile {
+  /** Where it begins there, s. */
+  base: number;
+}
+
+/** Finds the file after one (null = none, or not one to go on with; fails when it cannot be read now). */
+export type Follow = (file: FedFile) => Promise<FedFile | null>;
 
 /** The first piece after a start or a seek, s of sound (short: it is what the first sound waits for). */
 const FIRST_S = 4;
@@ -59,6 +107,10 @@ export class Feed {
   private wanted: number;
   /** Whether a round is being done. */
   private busy = false;
+  /** The files given, in order (one, unless others went on behind it). */
+  private files: Stretch[];
+  /** The one the next piece is of. */
+  private giving: Stretch;
   /** Whether the end was told. */
   private ended = false;
   /** No more is given. */
@@ -86,18 +138,58 @@ export class Feed {
 
   /**
    * Begins (the element is given `address` by who made this).
-   * @param index the sound's index.
+   * @param file the file.
    * @param audio the element.
    * @param at the time wanted first, s.
+   * @param follow finds the file to go on with behind one that joins.
    * @param onRefused told once when the browser will not have it.
    */
-  constructor(private index: SoundIndex, private audio: HTMLAudioElement, at: number,
+  constructor(file: FedFile, private audio: HTMLAudioElement, at: number, private follow: Follow,
       private onRefused: (why: string) => void) {
+    this.giving = {url: file.url, index: file.index, base: 0};
+    this.files = [this.giving];
     this.wanted = at;
     this.address = URL.createObjectURL(this.source);
     this.source.addEventListener('sourceopen', () => this.open());
     audio.addEventListener('seeking', this.onSeek);
     audio.addEventListener('loadedmetadata', this.onKnown);
+  }
+
+  /**
+   * The file that is heard at a time of the element.
+   * @param time the element's time, s.
+   * @returns its address, where it begins in the element's time and how long it is, s.
+   */
+  heard(time: number): {url: string; base: number; duration: number} {
+    let n = this.files.length - 1;
+    // (a hair's breadth: an element sent to a file's beginning may say a little less)
+    while (n > 0 && this.files[n].base > time + 0.02) {
+      n--;
+    }
+    const next = this.files[n + 1];
+    const it = this.files[n];
+    return {url: it.url, base: it.base, duration: next ? next.base - it.base : it.index.duration};
+  }
+
+  /**
+   * Where a file begins in the element's time.
+   * @param url its address.
+   * @returns it, s (-1 = that file is not in it).
+   */
+  baseOf(url: string): number {
+    const it = this.files.filter((f) => f.url === url)[0];
+    return it ? it.base : -1;
+  }
+
+  /**
+   * A file is known by another address now. What feeds it asks by the reader's own calls: nothing else changes.
+   * @param was its address.
+   * @param now the new one.
+   */
+  rename(was: string, now: string): void {
+    this.files.filter((f) => f.url === was).forEach((f) => {
+      f.url = now;
+    });
   }
 
   /** Ends it: nothing more is read or given. */
@@ -129,10 +221,10 @@ export class Feed {
       return;
     }
     try {
-      const buffer = this.source.addSourceBuffer(this.index.mime);
+      const buffer = this.source.addSourceBuffer(this.giving.index.mime);
       this.buffer = buffer;
-      this.source.duration = this.index.duration;
-      buffer.timestampOffset = -this.index.early;
+      this.source.duration = this.giving.index.duration;
+      buffer.timestampOffset = -this.giving.index.early;
     } catch (e) {
       this.refuse(tidy(String(e)));
       return;
@@ -153,8 +245,8 @@ export class Feed {
     }
   }
 
-  /** The time being read for after a seek, s (-1 = none): the same seek told twice is one. */
-  private reading = -1;
+  /** The time being read for after a seek, s (-10 = none, far from every time): the same seek told twice is one. */
+  private reading = -10;
 
   /**
    * How far what the player has goes on from a time.
@@ -219,7 +311,10 @@ export class Feed {
     try {
       if (!this.described) {
         this.described = true;
-        await this.done((b) => b.appendBuffer(this.index.start() as BufferSource));
+        const start = this.giving.index.start();
+        if (start.length) {
+          await this.done((b) => b.appendBuffer(start as BufferSource));
+        }
       }
       while (!this.closed && await this.one()) {
         // (the next)
@@ -243,13 +338,42 @@ export class Feed {
     }
     const fresh = this.next < 0;
     if (fresh) {
-      this.next = Math.max(0, this.index.frameAt(time) - RUN_UP);
+      const heard = this.heard(time);
+      this.giving = this.files.filter((f) => f.url === heard.url)[0];
+      this.next = Math.max(0, this.giving.index.frameAt(time - this.giving.base) - RUN_UP);
       this.reading = time;
-    } else if (end >= 0 && this.next < this.index.frames && Math.abs(this.index.secondsAt(this.next) - end) > 1) {
+      if (this.giving.index.joins) {
+        // (its pieces go where they are put: the player emptied, and told where; the files behind are found anew)
+        this.files = this.files.slice(0, this.files.indexOf(this.giving) + 1);
+        await this.putAt(time);
+        if (place !== this.place) {
+          return true;
+        }
+      }
+    } else if (!this.giving.index.joins && end >= 0 && this.next < this.giving.index.frames &&
+        Math.abs(this.giving.index.secondsAt(this.next) - end) > 1) {
       // (sent back to an earlier stretch the player still has: that one goes on)
-      this.next = this.index.frameAt(end);
+      this.next = this.giving.index.frameAt(end);
     }
-    if (this.next >= this.index.frames) {
+    if (this.next >= this.giving.index.frames && this.giving.index.joins && !this.ended) {
+      let more: FedFile | null = null;
+      try {
+        more = await this.follow(this.giving);
+      } catch (e) {
+        return this.again(place, e);
+      }
+      if (this.closed || place !== this.place) {
+        return !this.closed;
+      }
+      const has = this.buffer ? this.buffer.buffered : null;
+      if (more && has && has.length) {
+        this.giving = {url: more.url, index: more.index, base: has.end(has.length - 1)};
+        this.files.push(this.giving);
+        this.next = more.index.frameAt(0);
+        log('sound: the next file goes on behind this one, ' + (this.giving.base - time).toFixed(0) + ' s before it is heard');
+      }
+    }
+    if (this.next >= this.giving.index.frames) {
       if (!this.ended && this.source.readyState === 'open') {
         this.ended = true;
         this.source.endOfStream();
@@ -258,16 +382,9 @@ export class Feed {
     }
     let piece: {bytes: Uint8Array; next: number};
     try {
-      piece = await this.index.piece(this.next, fresh ? FIRST_S : PIECE_S);
+      piece = await this.giving.index.piece(this.next, fresh ? FIRST_S : PIECE_S);
     } catch (e) {
-      if (!this.failing && !this.closed) {
-        this.failing = true;
-        log('sound: a piece of it not read - ' + tidy(String(e && (e as Error).message || e)) + '; asked again until it comes');
-      }
-      if (place === this.place) {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-      }
-      return true;
+      return this.again(place, e);
     }
     if (this.failing) {
       this.failing = false;
@@ -278,6 +395,10 @@ export class Feed {
     }
     // (a source whose end was told is open again by the next piece: a seek back)
     this.ended = false;
+    if (!piece.bytes.length) {
+      this.next = piece.next;
+      return true;
+    }
     try {
       await this.done((b) => b.appendBuffer(piece.bytes as BufferSource));
     } catch (e) {
@@ -292,9 +413,43 @@ export class Feed {
     }
     if (place === this.place) {
       this.next = piece.next;
-      this.reading = -1;
+      this.reading = -10;
     }
     await this.forget(time - BEHIND_S);
+    return true;
+  }
+
+  /**
+   * Empties the player and has the next piece begin at a time (a sound that joins).
+   * @param time the time, s.
+   */
+  private async putAt(time: number): Promise<void> {
+    const b = this.buffer;
+    if (b && b.buffered.length) {
+      await this.done((o) => o.remove(0, Infinity));
+    }
+    if (b && this.source.readyState === 'open') {
+      b.abort();
+    }
+    if (b) {
+      b.timestampOffset = time;
+    }
+  }
+
+  /**
+   * A read failed: said once, and waited a little.
+   * @param place the seek it was for.
+   * @param e the failure.
+   * @returns to look again.
+   */
+  private async again(place: number, e: unknown): Promise<boolean> {
+    if (!this.failing && !this.closed) {
+      this.failing = true;
+      log('sound: a piece of it not read - ' + tidy(String(e && (e as Error).message || e)) + '; asked again until it comes');
+    }
+    if (place === this.place) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
     return true;
   }
 

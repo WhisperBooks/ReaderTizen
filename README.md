@@ -21,8 +21,8 @@ Samsung's put in (`src/Tv.ts`).
 
 **Run on the owner's TV (2026-12-28, Tizen 8.0):** the Public library, a
 PicoPanel paired, a book played from it, the panel gone and back; the speeds, the
-play and channel keys, a 9 hour book 3 s after it is asked for. Audiobooks
-(zip 04) are not on the TV yet.
+play and channel keys, a 9 hour book 3 s after it is asked for. Audiobooks,
+four hours of one at a stretch; its files joined without a silence (zip 05) not yet.
 
 ## Putting it on a TV
 
@@ -57,7 +57,14 @@ Select library, Private; choose it, and type the six digits it shows.
 An .m4b or .m4a is a book, its chapters the file's own. The .mp3 files of one
 folder are one book, each a chapter, when their names begin with a number or
 differ only in their numbers. An audiobook and a read-along book of the same
-name both show.
+name both show: the audiobook has headphones on its cover.
+
+## A TV that goes off by itself
+
+A Samsung TV turns itself off some hours after the last key of its remote, a book
+playing or not: Settings > All Settings > General & Privacy > Power and Energy
+Saving > Auto Power Off (Off, 4, 6 or 8 hours). The reader has no way to stop
+it; it keeps the place, and is paused there when the TV is on again.
 
 ## When a server goes while a book plays
 
@@ -70,7 +77,7 @@ Never by itself.
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts` and `Mp4.ts` (a long sound given piece by piece), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

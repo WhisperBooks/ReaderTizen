@@ -22,11 +22,17 @@
 // that the book knows its file by it. Whatever does not go that way - another
 // kind of file, a TV that refuses - is played by its address as ever.
 //
+// A BOOK OF MANY .mp3 FILES (zip 05) is fed too, each file going on behind the
+// one before (Feed.ts): the book says which by `after`. The element's time then
+// runs through them all; `address`, the time and the length told are always
+// those of the file that is heard.
+//
 // A /slice ADDRESS HOLDS A PROOF: an address is never logged.
 
-import {canFeed, Feed} from './Feed';
+import {canFeed, Feed, FedFile, FedSound} from './Feed';
 import {log, tidy} from './Log';
 import {Pages, ReadSound} from './Boxes';
+import {Mp3Index} from './Mp3';
 import {SoundIndex} from './Mp4';
 
 /** A sound's file as the book reads it: its bytes, by the reader's own calls. */
@@ -36,7 +42,9 @@ export interface SoundFile {
   /** Reads bytes of it from the server it is read from now. */
   source: ReadSound;
   /** Its index, once looked for (null in it = to be played by its address). */
-  index?: Promise<SoundIndex | null>;
+  index?: Promise<FedSound | null>;
+  /** It is an .mp3 (else an MP4). */
+  mp3: boolean;
 }
 
 /** This many files are kept as they were looked at. */
@@ -51,15 +59,17 @@ const filesKept = new Map<string, SoundFile>();
  * @param key what it is: the book, its size and date, and the sound's place in it.
  * @param size its size.
  * @param source reads its bytes.
+ * @param mp3 it is an .mp3.
  * @returns the file.
  */
-export function soundFile(key: string, size: number, source: ReadSound): SoundFile {
+export function soundFile(key: string, size: number, source: ReadSound, mp3 = false): SoundFile {
   let file = filesKept.get(key);
   if (file) {
     file.source = source;
     filesKept.delete(key);
   } else {
-    const made: SoundFile = {pages: new Pages((offset, length) => made.source(offset, length), size), source: source};
+    const made: SoundFile = {pages: new Pages((offset, length) => made.source(offset, length), size), source: source,
+      mp3: mp3};
     file = made;
   }
   filesKept.set(key, file);
@@ -143,12 +153,20 @@ export class Sound {
   private files: Record<string, SoundFile> = {};
   /** What feeds the element now (null = it has the file's address). */
   private feed: Feed | null = null;
-  /** This TV refused to be fed: every file by its address, for this run. */
-  private refused = false;
+  /** What this TV refused to be fed: every such file by its address, for this run. */
+  private refused: string[] = [];
+  /** What the element is fed ('' = nothing). */
+  private feedMime = '';
+  /** Where the file that is heard begins in the element's time, s. */
+  private base = 0;
+  /** Its length by the feed, s (0 = the element's word). */
+  private fedLength = 0;
   /** When it began to play fed without a sound yet (ms; 0 = not so). */
   private silentSince = 0;
   /** Told when the player cannot play what it was given (in words; no address in them). */
   onError: (words: string) => void = () => undefined;
+  /** The book's word on which file goes on behind one (by its address; null = none). */
+  after: (url: string) => {url: string; file: SoundFile} | null = () => null;
 
   /**
    * Listens (told the state at once).
@@ -166,6 +184,35 @@ export class Sound {
    */
   know(url: string, file: SoundFile): void {
     this.files[url] = file;
+  }
+
+  /**
+   * A file's address is another one (its server has given another session,
+   * and the old address ended with the old one). Fed, it is only known by
+   * the new one. By its address and paused, the element is given the new one at
+   * the same place, still paused - it would ask for more by the old one and be
+   * refused (the PicoPanel's log, 2026-12-28, after the TV had slept).
+   * Playing, it is left alone: what it has asked for goes on coming.
+   * @param was the old address.
+   * @param now the new one.
+   */
+  renew(was: string, now: string): void {
+    if (!was || !now || was === now) {
+      return;
+    }
+    if (this.feed && this.feed.baseOf(was) >= 0) {
+      this.feed.rename(was, now);
+      if (this.address === was) {
+        this.address = now;
+      }
+      return;
+    }
+    const audio = this.audio;
+    if (this.address === was && audio && audio.paused && !this.playWhenReady) {
+      const at = this.pendingSeek >= 0 ? this.pendingSeek : Math.max(0, this.seenTime);
+      log('sound: paused at ' + at.toFixed(2) + ' s - given its new address there, still paused');
+      this.load(now, at, this.state.rate, false);
+    }
   }
 
   /** Forgets every file told of (the book closed). */
@@ -220,7 +267,7 @@ export class Sound {
     audio.preload = 'auto';
     document.body.appendChild(audio);
     // Two decimals of a time.
-    const at = (): string => (Number(audio.currentTime) || 0).toFixed(2);
+    const at = (): string => ((Number(audio.currentTime) || 0) - this.base).toFixed(2);
     audio.addEventListener('loadedmetadata', () => {
       log('sound: its index is here after ' + (Date.now() - this.began) + ' ms - ' +
         (Number(audio.duration) || 0).toFixed(0) + ' s of sound');
@@ -289,7 +336,18 @@ export class Sound {
       return;
     }
     const now = performance.now();
-    const own = Number(audio.currentTime) || 0;
+    const whole = Number(audio.currentTime) || 0;
+    if (this.feed) {
+      const heard = this.feed.heard(whole);
+      this.base = heard.base;
+      this.fedLength = heard.duration;
+      if (heard.url !== this.address && this.pendingSeek < 0) {
+        log('sound: into the next file without a break');
+        this.address = heard.url;
+        this.seenTime -= heard.base;
+      }
+    }
+    const own = whole - this.base;
     const plays = !audio.paused && !audio.ended;
     if (own !== this.seenTime) {
       // its time has changed: this moment is that time (a jump - a seek - is no moving on)
@@ -321,7 +379,7 @@ export class Sound {
       loaded: true,
       playing: !audio.paused,
       time: time,
-      duration: Number(audio.duration) || 0,
+      duration: this.fedLength || Number(audio.duration) || 0,
       rate: this.state.rate,
       settled: settled,
       ended: Boolean(audio.ended),
@@ -386,14 +444,19 @@ export class Sound {
    */
   async playFrom(url: string, at: number, rate: number): Promise<void> {
     const audio = this.audio;
-    if (audio && url === this.address) {
+    // (a file given behind or before the one heard: there already)
+    const base = this.feed ? this.feed.baseOf(url) : -1;
+    if (audio && (url === this.address || base >= 0)) {
       try {
+        this.address = url;
+        this.base = Math.max(0, base);
+        this.seenTime = -1;
         this.pendingSeek = at;
         this.pendingSince = Date.now();
         this.moving = false;
         this.set({...this.state, ended: false, settled: false, moving: false});
         if (this.ready) {
-          audio.currentTime = at;
+          audio.currentTime = this.base + at;
           if (audio.paused) {
             this.start();
           }
@@ -436,6 +499,8 @@ export class Sound {
     const audio = this.element();
     this.watch(false);
     this.address = url;
+    this.base = 0;
+    this.fedLength = 0;
     this.ready = false;
     this.moving = false;
     this.saidFirst = false;
@@ -449,7 +514,7 @@ export class Sound {
     audio.autoplay = false;
     this.playWhenReady = play;
     this.unfeed();
-    const file = this.refused ? undefined : this.files[url];
+    const file = this.files[url];
     if (!file) {
       this.give(url);
       this.setRate(rate);
@@ -459,8 +524,33 @@ export class Sound {
     audio.removeAttribute('src');
     audio.load();
     this.setRate(rate);
+    void this.indexOf(file).then((index) => {
+      if (this.address !== url || this.feed) {
+        return;
+      }
+      if (!index || this.refused.indexOf(index.mime) >= 0) {
+        this.give(url);
+      } else {
+        const feed = new Feed({url: url, index: index}, audio, Math.max(0, this.pendingSeek), (from) => this.follow(from),
+          (why) => this.byAddress(why));
+        this.feed = feed;
+        this.feedMime = index.mime;
+        this.give(feed.address);
+      }
+      this.setRate(this.state.rate);
+    });
+  }
+
+  /**
+   * A file's index, looked for once.
+   * @param file the file.
+   * @returns it (null = to be played by its address).
+   */
+  private indexOf(file: SoundFile): Promise<FedSound | null> {
     if (!file.index) {
-      file.index = SoundIndex.open(file.pages, FEED_FROM).then((got) => {
+      const opened: Promise<{index: FedSound | null; why: string}> = file.mp3 ? Mp3Index.open(file.pages) :
+        SoundIndex.open(file.pages, FEED_FROM);
+      file.index = opened.then((got) => {
         if (!got.index) {
           log('sound: by its address - ' + got.why);
           if (got.why.indexOf('its index was not read') === 0) {
@@ -471,24 +561,36 @@ export class Sound {
         }
         const it = got.index;
         const can = canFeed(it.mime);
-        log(`sound: its index is ${(it.size / 1048576).toFixed(1)} MB, at the ${it.atEnd ? 'END' : 'start'} of the file - ` +
-          (can ? 'read where it is wanted, the sound fed to the player' : 'this TV takes no pieces of ' + it.mime));
+        if (!file.mp3 || !can) {
+          log('sound: ' + (file.mp3 ? 'an .mp3' : `its index is ${(it.size / 1048576).toFixed(1)} MB, at the ` +
+            `${it.atEnd ? 'END' : 'start'} of the file`) + ' - ' +
+            (can ? 'read where it is wanted, the sound fed to the player' : 'this TV takes no pieces of ' + it.mime));
+        }
         return can ? it : null;
       });
     }
-    void file.index.then((index) => {
-      if (this.address !== url || this.feed) {
-        return;
-      }
-      if (!index || this.refused) {
-        this.give(url);
-      } else {
-        const feed = new Feed(index, audio, Math.max(0, this.pendingSeek), (why) => this.byAddress(why));
-        this.feed = feed;
-        this.give(feed.address);
-      }
-      this.setRate(this.state.rate);
-    });
+    return file.index;
+  }
+
+  /**
+   * The file to go on with behind one.
+   * @param from the one.
+   * @returns it, null when there is none or it is of another kind; fails when it could not be read now.
+   */
+  private async follow(from: FedFile): Promise<FedFile | null> {
+    const next = this.after(from.url);
+    if (!next) {
+      return null;
+    }
+    const index = await this.indexOf(next.file);
+    if (!index && !next.file.index) {
+      throw new Error('the next file could not be looked at');
+    }
+    if (!index || !index.joins || index.mime !== from.index.mime || index.alike !== from.index.alike) {
+      log('sound: the next file is of another kind - given when this one has ended');
+      return null;
+    }
+    return {url: next.url, index: index};
   }
 
   /**
@@ -524,7 +626,7 @@ export class Sound {
     const plays = this.playWhenReady || !audio.paused;
     const at = this.pendingSeek >= 0 ? this.pendingSeek : this.seenTime;
     log('sound: this TV is not to be fed - ' + why + ': played by its address from now on');
-    this.refused = true;
+    this.refused.push(this.feedMime);
     this.load(url, at, this.state.rate, plays);
   }
 

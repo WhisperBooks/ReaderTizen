@@ -101,12 +101,17 @@ does not. The Public library sends the headers: it reads either way.
   0.4 s. Sentences and paragraphs stepped: 0.05 to 0.4 s. 0.8x to 1.2x; over 13
   minutes on into the next chapter; the player never said that it is full. His word:
   very quick, the word in step with the voice.
-- AN AUDIOBOOK (zip 04). TO SEE on the TV: the .m4b's first sound (fed as above);
-  whether an .mp3, given by its address, starts quickly and seeks truly; HOW LONG
-  THE SILENCE between two .mp3 files is (one element: the next file is asked for
-  when the last has ended; in Chrome 0.01 s from a near server, 2 - 6 s over a link
-  slower than his panel's). If it is long: MediaSource takes audio/mpeg in Chrome, so
-  the next file could be fed ahead.
+- AN AUDIOBOOK of 26 .mp3 files, SEEN (1.0.4, 2026-12-28 17:13 - 21:13, from a
+  PicoPanel at two bars, each file by its address): the first sound after 2.0 s;
+  four hours, ten files, no break within one. THE SILENCE between two files: 0.8 to
+  3.1 s, 1.6 on average. TO SEE: the .m4b of an audiobook.
+- SO THE FILES ARE FED, ONE BEHIND THE OTHER (zip 05; Feed.ts, Mp3.ts): MediaSource
+  with audio/mpeg, whose pieces have no times of their own. In Chrome the clock
+  stands still for 9 ms at a join, over a slow link too. TO SEE: whether this TV
+  takes audio/mpeg so. If not, the log says "this TV takes no pieces of audio/mpeg"
+  or "is not to be fed", and it is as in 1.0.4.
+- A place in an .mp3 is reckoned: true to 0.03 s at an even rate; at a changing one by
+  its header's hundred marks (4 s out in a made file that changes as much as it can).
 - THE TV FETCHES FAR AHEAD, SEEN: the panel's plug pulled with some 66 s played,
   the sound went on to 461 s - some 6.5 minutes, 6 MB. Then "stalled",
   "waiting", the clock still; no error. The box came 3 s later, the place kept,
@@ -118,6 +123,22 @@ does not. The Public library sends the headers: it reads either way.
   (webapis.appcommon.setScreenSaver), given back 5 s after it stops. No
   privilege is wanted. SEEN: the TV took both. The TV's own setting is
   "after 2 hours with a still image" (his word), and a page being read is not still.
+  Four hours of an audiobook: it did not come (its bar and times move, so that is
+  no proof of the call).
+- AUTO POWER OFF, SEEN (1.0.4): the TV went off 4 h 0 min 3 s after the last key, a
+  book playing. Samsung's support page: off "if the TV buttons and remote control are
+  not used for a set period"; the setting has Off, 4, 6 and 8 hours (his word).
+  Holding off the screen saver does not stop it, and no call for it was found
+  (looked for 2026-12-28).
+- OFF AND ON AGAIN, SEEN: the page is told "hidden" and pauses, and is ALIVE when the
+  app is opened again (its log runs on), the book there and paused. THE OK that opened
+  it from the TV's own screen came to the reader too, 3.8 s before "shown again", and
+  opened the menu: keys are not taken while hidden (zip 05, Ui.ts).
+- THE ELEMENT KEEPS AN OLD ADDRESS (the PicoPanel's log of the same evening): the
+  session had lapsed (600 s without a call), the paused element asked for more by the
+  old /slice address and was refused, 401. Since zip 05 a paused sound is given its
+  new address at the same place (Sound.renew); one that is fed asks by the
+  reader's own calls and needs none.
 
 ## 6. The icon
 

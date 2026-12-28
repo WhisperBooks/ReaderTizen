@@ -157,6 +157,8 @@ export class AudioBook implements OpenBook {
   private at = 0;
   /** The address the player was last given: an older session's, while it plays on ('' = none). */
   private given = '';
+  /** Every address made since it was opened, and the file it is of (an older session's sound may still play). */
+  private partOf: Record<string, number> = {};
   /** It was played to its end: Play is from the start. */
   private atEnd = false;
   /** Where a file's sound was cut short last (its file, the second): ending there again is believed. */
@@ -185,6 +187,7 @@ export class AudioBook implements OpenBook {
   constructor(sound: Sound) {
     this.sound = sound;
     sound.listen((s) => this.tick(s));
+    sound.after = (url) => this.after(url);
   }
 
   /**
@@ -262,6 +265,7 @@ export class AudioBook implements OpenBook {
     const picture = this.state.audio ? this.state.audio.picture : '';
     this.opened = null;
     this.parts = [];
+    this.partOf = {};
     this.chapters = [];
     this.given = '';
     this.atEnd = false;
@@ -283,7 +287,8 @@ export class AudioBook implements OpenBook {
    * @returns its pages' keeper.
    */
   private fileOf(part: OpenPart): SoundFile {
-    part.file = part.file || soundFile(part.what.fileKey + ' 0', part.what.size, part.what.readAt);
+    part.file = part.file || soundFile(part.what.fileKey + ' 0', part.what.size, part.what.readAt,
+      /\.mp3$/i.test(part.what.name));
     return part.file;
   }
 
@@ -296,17 +301,39 @@ export class AudioBook implements OpenBook {
     const part = this.parts[n];
     if (!part.url) {
       part.url = part.what.address();
-      if (part.url && !/\.mp3$/i.test(part.what.name)) {
+      if (part.url) {
+        this.partOf[part.url] = n;
         this.sound.know(part.url, this.fileOf(part));
       }
     }
     return part.url;
   }
 
+  /**
+   * The file that goes on behind one (Sound.after).
+   * @param url the one's address.
+   * @returns the next one, or null.
+   */
+  private after(url: string): {url: string; file: SoundFile} | null {
+    const n = this.partOf[url];
+    if (!this.opened || n === undefined || n + 1 >= this.parts.length || !this.address(n + 1)) {
+      return null;
+    }
+    return {url: this.parts[n + 1].url, file: this.fileOf(this.parts[n + 1])};
+  }
+
   /** The sound's addresses made anew (its server has given another session); what was not read yet read. */
   async renewAudio(): Promise<void> {
-    this.parts.forEach((p) => {
+    this.parts.forEach((p, n) => {
+      const was = p.url;
       p.url = '';
+      if (was) {
+        const now = this.address(n);
+        this.sound.renew(was, now);
+        if (this.given === was && this.sound.url === now) {
+          this.given = now;
+        }
+      }
     });
     if (this.opened) {
       void this.read();
@@ -711,9 +738,21 @@ export class AudioBook implements OpenBook {
    * @param s the state.
    */
   private tick(s: SoundState): void {
-    if (!this.opened || !s.loaded || !this.given || this.sound.url !== this.given) {
+    const heard = this.partOf[this.sound.url];
+    if (!this.opened || !s.loaded || !this.given || heard === undefined) {
       this.playerPlaying = false;
       return;
+    }
+    if (this.sound.url !== this.given) {
+      // the player went on into the next file by itself
+      this.given = this.sound.url;
+      if (this.state.playing && !this.seekWanted) {
+        log('audiobook: file ' + (this.part + 1) + '\'s end - on into ' + (heard + 1) + ' of ' + this.parts.length);
+        this.part = heard;
+        this.at = Math.max(0, s.time);
+        this.show();
+        this.savePlace(true);
+      }
     }
     if (s.ended && this.state.playing) {
       this.fileEnded(s);

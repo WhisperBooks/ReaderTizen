@@ -700,8 +700,9 @@ export class Book implements OpenBook {
 
   /**
    * Makes the audio's addresses anew (its server has given another
-   * session: the old addresses end with the old one). What plays goes on
-   * as it is; the next seek or file is asked for by the new address.
+   * session: the old addresses end with the old one), and tells the sound
+   * (Sound.renew). What plays goes on as it is; the next seek or file is
+   * asked for by the new address.
    */
   async renewAudio(): Promise<void> {
     if (!this.isOpen || !this.sliceFor) {
@@ -709,10 +710,14 @@ export class Book implements OpenBook {
     }
     const mine = this.generation;
     const clips = this.clips;
+    const were = Array.from(this.audioUrls.entries());
     this.audioUrls.clear();
     this.audioWhy.clear();
     try {
       await this.findAudio(clips);
+      if (mine === this.generation) {
+        were.forEach(([audio, was]) => this.sound.renew(was, this.audioUrls.get(audio) || ''));
+      }
     } catch (e) {
       if (mine === this.generation) {
         log('sound: its addresses not made anew - ' + errorText(e));

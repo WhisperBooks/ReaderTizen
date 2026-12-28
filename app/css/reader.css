@@ -223,6 +223,27 @@ html, body {
   color: #e6dcc8;
 }
 
+/* an audiobook: headphones in a corner, over its picture (in ems of the cover's font-size, as a made cover's words) */
+.audiomark {
+  position: absolute;
+  right: 10em;
+  bottom: 10em;
+  width: 46em;
+  height: 46em;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+}
+
+.audiomark svg {
+  position: absolute;
+  left: 9em;
+  top: 8em;
+  width: 28em;
+  height: 28em;
+  fill: currentColor;
+}
+
 /* a book that cannot be read now: "Unavailable" over a dark shade */
 .away {
   position: absolute;

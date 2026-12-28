@@ -189,3 +189,21 @@ The VS Code extension's own logs: `server/logs` in the SDK's folder.
 - Third parties: `sdb shell 0 getduid`, and that a Tizen-signed app is
   refused (tailscale/tailscale-tizen's README); "Author certificate not
   match" and holding the power key: common reports.
+
+## A picture of the reader's screen
+
+SEEN on the owner's PC and TV (2026-12-28). `sdb` lies under
+`.tizen-extension-platform` in the home folder; the reader closed on the TV first:
+
+    sdb connect <the TV>:26101
+    sdb -s <the TV>:26101 shell 0 debug epubunumtv.reader
+
+It starts the reader as it is installed, and ends with "port: N" - another each time
+("Failed open device" before it does no harm). Then:
+
+    sdb -s <the TV>:26101 forward tcp:N tcp:N
+
+In Chrome: `chrome://inspect/#devices`, Configure..., `localhost:N`, Done; "inspect"
+under the reader; Ctrl+Shift+P, "Capture screenshot": a PNG in Downloads. The store
+wants JPG, 1920 x 1080, 500 kB at most. (Third parties: Samsung's developer forum,
+topic 10309; Stack Overflow 45275774.)
