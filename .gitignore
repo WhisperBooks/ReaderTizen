@@ -1,1 +1,18 @@
-#
+# what the build and the packaging make
+build/
+*.wgt
+app/js/
+# tools
+node_modules/
+__pycache__/
+# the reader's log, taken off the TV
+reader.txt
+logs/
+*.log
+# NEVER A CERTIFICATE (notes/Toolchain.md 4)
+*.p12
+*.pri
+*.pwd
+profiles.xml
+device-profile.xml
+.DS_Store

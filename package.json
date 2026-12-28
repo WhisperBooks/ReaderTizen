@@ -1,0 +1,18 @@
+{
+  "name": "readertizen",
+  "private": true,
+  "description": "epubunum's reader for Samsung TVs (Tizen)",
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tools/check.js",
+    "duid": "node tools/tv.js duid",
+    "tv": "node tools/tv.js tv",
+    "pack": "node tools/tv.js pack",
+    "log": "node tools/logcatch.js"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
