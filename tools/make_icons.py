@@ -1,5 +1,5 @@
-"""The reader's pictures: app/icon.png (117 x 117, config.xml's <icon>: the
-launcher's while the reader is tried; the store's own icons are uploaded
+"""The reader's pictures: app/icon.png (512 x 512 with an alpha channel, config.xml's
+<icon>: the TV's Apps and Home while the reader is not from the store; the store's own icons are uploaded
 apart in Seller Office - notes/Tizen.md 6) and app/splash.png with its copy
 inside app/index.html. The drawing is ReaderWebOS's, and EpubReader's.
 
@@ -23,7 +23,7 @@ SS = 4  # drawn this many times larger, then scaled down
 BADGE_X, BADGE_Y, BADGE_R = 0.72, 0.70, 0.20
 
 # the files: size, name
-FILES = [(117, 'app/icon.png')]
+FILES = [(512, 'app/icon.png')]
 # the splash screen: splash() below
 SPLASH = 'app/splash.png'
 
@@ -156,8 +156,8 @@ def inline_splash():
 def main():
     import os
     for size, name in FILES:
-        # (no transparency: a store icon must be its tile colour to the edge)
-        reader(size).convert('RGB').save(name)
+        # (the whole square its tile's colour, opaque - but WITH the alpha channel: zip 02)
+        reader(size).save(name, optimize=True)
         print(name, '%d x %d' % (size, size))
     made = splash()
     if made:

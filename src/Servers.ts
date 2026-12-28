@@ -354,7 +354,7 @@ function keep(): void {
  * @returns the title.
  */
 function titleOf(name: string): string {
-  return name.replace(/\.epub$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim() || name;
+  return name.replace(/\.(epub|m4b|m4a|mp3)$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim() || name;
 }
 
 /**
@@ -901,14 +901,25 @@ function webUrl(book: Book): string {
 }
 
 /**
+ * Whether a server is known to be away: it has not answered twice running
+ * (once is not enough - a panel at the WiFi's edge misses one).
+ * @param server the server.
+ * @returns the answer.
+ */
+function knownAway(server: Server): boolean {
+  return !server.web && server.fails >= 2 && (server.state === 'not answering' || server.state === 'not on the network');
+}
+
+/**
  * Bytes of a book by a signed call: GET /book with offset and length
  * (Link-protocol 5; a reader asks 512 KiB at most at a time - 7).
  * @param book the book (its server proved).
  * @param offset the first byte.
  * @param length how many.
+ * @param timeoutMs how long the server is given.
  * @returns the answer (status 200 with the bytes, or why not).
  */
-export function readBook(book: Book, offset: number, length: number): Promise<Answer> {
+export function readBook(book: Book, offset: number, length: number, timeoutMs = 15000): Promise<Answer> {
   if (book.server.web) {
     // the Public library: a Range read - 206 with exactly those bytes is the 200 of /book
     return http({
@@ -921,8 +932,14 @@ export function readBook(book: Book, offset: number, length: number): Promise<An
       return answer;
     });
   }
+  if (knownAway(book.server)) {
+    // (zip 02: not waited 15 s for what cannot come - it is asked whether it is back every CHECK_MS)
+    return Promise.resolve({
+      status: 0, text: '', bytes: new Uint8Array(0), ms: 0, why: 'its server is away', header: () => ''
+    });
+  }
   return call(book.server, readerId, 'GET', '/book', [['library', book.library ? book.library.id : ''],
-    ['path', book.path], ['offset', offset], ['length', length]], {binary: true, timeoutMs: 15000}).then((answer) => {
+    ['path', book.path], ['offset', offset], ['length', length]], {binary: true, timeoutMs: timeoutMs}).then((answer) => {
     refused(book, answer.status);
     return answer;
   });

@@ -72,23 +72,30 @@ the player had. Cards swapped: the two library folders renamed.
 
 ## Where it stands (2026-12-28)
 
-Zip 01 delivered, nothing run on the TV. Its model and Tizen are not known
-yet: the log's lines "tv:" and "engine:" say.
+1.0.1 RAN ON HIS TV (UE24F6000, Tizen 8.0, Chromium 108; notes/Tizen.md's SEEN):
+the Public library read, a PicoPanel of 117 paired and a book played from it,
+the panel's plug pulled and Carry on. His Mac mini's and Pi 5's bookmanagerd are
+0.0.74 and 0.0.81 - link 2, "needs updating" - and stay so for the LG until
+ReaderWebOS has link 3.
 
 ## Next
 
-1. notes/Toolchain.md followed once; what differs mended there.
-2. The first log: "look:" and "servers:" (Tizen.md 4) first of all; then the
-   keys, the first sound's time, the clock's steps, the screen saver, the speed.
-3. ReaderWebOS's "Next 1", for both: a time limit on "Starting the sound",
-   the player's address before the page is drawn.
-4. The store (Tizen.md 6): the application's ids, its icons and pictures.
+1. Not tried on the TV yet: the speed's sound, Play / Pause, the channel key, a
+   book left playing past the screen saver's time, whether a plain restart
+   keeps the pairing.
+2. The long book's first sound (Tizen.md 5), once 02's log has said the index's
+   size and place. Ways: Creator writes a sound file a chapter; or the reader
+   feeds the player itself (MSE) from an index it keeps - much more code.
+3. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
+4. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
 ## Open, the owner's
 
 - The application's id, epubunumtv.reader, until Seller Office gives its own.
 - Channel up / down as rows and chapters: mine (a Samsung remote has the key
   and an LG's sent the same).
+- AUDIOBOOKS (a PicoPanel lists The Hobbit's .m4b): shown as a book that cannot be
+  opened, and OK says why. Played here, or left out: his to say.
 - Carry on takes a copy of the same identifier and title only: another
   EDITION of the book has another place.
 
@@ -97,6 +104,8 @@ yet: the log's lines "tv:" and "engine:" say.
 - ReaderWebOS: LINK 3. Its 1.0.53, with LG for QA, speaks link 2:
   bookmanagerd 0.0.82 answers its /books 400 "no library given". The same
   change as here is made and tried there as its zip 55, not delivered.
+- ReaderWebOS, from zip 02: the player first, a server known to be away not waited
+  for, an audiobook named as one.
 - Epubunum, notes/Link-libraries.md's table and notes/OtherPlatforms.md's
   map: Samsung TVs - WhisperBooks/ReaderTizen, link 3, built.
 - fpcBookManager and PicoPanel: the cross-origin headers, ONLY if the TV's
@@ -135,4 +144,29 @@ Files: everything.
 - NOT KNOWN UNTIL THE TV: everything of notes/Tizen.md marked TO SEE;
   Samsung's real tz and sdb (only stand-ins ran here); a PicoPanel.
 
-Last number used: 1
+## Zip 02 (on top of zip 01): the first run's findings; the player first; no wait for a server known to be away
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/icon.png,
+notes/Tizen.md, notes/Toolchain.md, src/Book.ts, Books.ts, Library.ts, Page.ts,
+Servers.ts, tools/make_icons.py.
+- THE OWNER 2026-12-28: the logs of 09:58 and 10:06; 10:13 "taking a long time to
+  dry up"; 10:18 "13 seconds to start". Written up in both notes.
+- Book.soundFirst: the player is given the sound's address when the chapter's
+  clips are known, before the page is drawn - 1.1 s sooner by his log (126.6 s
+  instead of 127.7). The index's own 11 - 16 s stay.
+- Book.sayIndex: after the first sound of a file the log says its index's size and
+  whether it lies at the start or the END - what Next 2 hangs on.
+- Servers.knownAway: a server that has not answered twice running is not waited 15 s
+  for; and Page.askSource gives it 4 s, not 15: going to a chapter with the server
+  gone took up to 30 s to say so.
+- Books.isAudiobook: a .m4b, .m4a or .mp3 is not read as a book (the log called The
+  Hobbit "not a ZIP", and OK on it said that the server had not the whole of it).
+- THE ICON (10:29 "I tried pinning the app but the icon turned up blank"): 512 x 512
+  with an alpha channel, 117 x 117 without one before. The cause is not known;
+  Tizen.md 6.
+- SEEN HERE (as zip 01): the sound prepared before the page is drawn; the index's
+  line; an audiobook's box; the next chapter asked for with the server killed -
+  "has gone" after 0.3 s; zip 01's playing test again.
+- NOT KNOWN UNTIL THE TV: what the 1.1 s come to there; the icon.
+
+Last number used: 2

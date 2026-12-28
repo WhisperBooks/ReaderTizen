@@ -18,8 +18,9 @@ Samsung's put in (`src/Tv.ts`).
 
 ## Status
 
-**Zip 01: the whole reader. NOT RUN ON A TV YET** - in Chrome, against real
-servers, with stand-ins for the TV's own functions.
+**Run on the owner's TV (2026-12-28, Tizen 8.0):** the Public library, a
+PicoPanel paired, a book played from it, the panel gone and back. An audiobook
+(.m4b) is listed and not played yet.
 
 ## Putting it on a TV
 

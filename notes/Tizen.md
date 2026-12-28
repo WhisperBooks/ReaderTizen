@@ -1,8 +1,9 @@
 # Tizen on Samsung's TVs - what the reader stands on
 
 Read 2026-12-28 on Samsung's pages unless a line says otherwise. TO SEE =
-only the owner's TV can say. NO TV HAS RUN THE READER YET. The computer's
-side is notes/Toolchain.md.
+only the owner's TV can say. SEEN = his TV's log of 2026-12-28 (1.0.1): a
+UE24F6000FKXXU, Tizen 8.0, Chromium 108.0.5359.1, firmware
+T-RSSFDDEUC-1610.0, WiFi. The computer's side is notes/Toolchain.md.
 
 ## 1. The engine
 
@@ -20,6 +21,8 @@ which is never updated:
 | 5.5 | 2020 | 69 |
 
 (Epubunum's OtherPlatforms 4, from Samsung's "Web Engine Specifications".
+BY THE TV, NOT THE YEAR: his F6000, a 2025 set there, has Tizen 8.0. The page
+is 1920 x 1080 on it, SEEN.
 Third parties report older TVs given a newer Tizen: the log's "engine:" is
 the truth.) The reader is built for Chromium 68, ReaderWebOS's floor, so
 config.xml asks for Tizen 5.5.
@@ -51,10 +54,15 @@ the TV's. Back HELD is the TV's Exit: it ends the app at once.
   on a page the chapter before / after.
 - Back in the library asks "Exit epubunum?" - Samsung's Return key policy:
   from the home page it must show a popup, and only Yes ends the app.
-- TO SEE: what this remote sends (the log says each key once); whether a
-  held OK repeats, and its "up" comes.
+- SEEN: all 16 keys registered; the arrows, OK and digits came; a held arrow
+  repeats. TO SEE: Play / Pause, the channel key, OK held on a cover.
 
-## 4. The cross-origin rule - THE FIRST THING TO LOOK FOR IN THE LOG
+## 4. The cross-origin rule - NOT HELD ON THE OWNER'S TV
+
+SEEN: bookmanagerd 0.0.74 and 0.0.81 and a PicoPanel of 117, none of which
+sends the headers, were found; the panel was paired and proved, its signed
+calls (headers of their own) answered. No server needs a change. The rest of
+this section is for a TV that says otherwise.
 
 The page asks servers on the network, another origin each. bookmanagerd and
 PicoPanel answer no cross-origin headers, and refuse the question a browser
@@ -72,17 +80,33 @@ does not. The Public library sends the headers: it reads either way.
 
 ## 5. The sound and the screen
 
-- One `<audio>` element. TO SEE: that it plays plain http from /slice, how
-  long to the first sound, how finely its clock moves (LG's: 0.2 s steps -
-  the reader reckons between them).
+- One `<audio>` element plays plain http from /slice, SEEN. TO SEE: how finely
+  its clock moves (LG's: 0.2 s steps - the reader reckons between them).
+- THE FIRST SOUND OF A LONG BOOK IS SLOW, SEEN: Chamber of Secrets, one .m4b of
+  493.6 MB and 9 hours, from a PicoPanel at two bars of WiFi, the TV on WiFi too:
+  the index here after 11.3 s, the first sound after 13.4 s; after the panel
+  had been away 16.0 and 16.8 s. The player fetches the whole index (a size for
+  every 1/43 s of sound) before it plays. Zip 02's log says how large it is.
+- THE TV FETCHES FAR AHEAD, SEEN: the panel's plug pulled with some 66 s played,
+  the sound went on to 461 s - some 6.5 minutes, 6 MB. Then "stalled",
+  "waiting", the clock still; no error. The box came 3 s later, the place kept,
+  and Carry on read on from it once the panel was back.
 - THE SPEED is the element's playbackRate, the pitch kept; Samsung's page
   "Playback Using Audio Elements" has it at 0.5 and 2. TO HEAR: the LG plays
   every speed but 1 silent.
 - THE SCREEN SAVER is held off while a book plays
   (webapis.appcommon.setScreenSaver), given back 5 s after it stops. No
-  privilege is wanted.
+  privilege is wanted. SEEN: the TV took both. TO SEE: a long book.
 
-## 6. The store - later
+## 6. The icon
+
+SEEN: the app pinned to Home, its icon BLANK (1.0.1: 117 x 117, RGB - the size
+Samsung's design Q&A has for an app being tried). Samsung's pages say no more of
+it. Zip 02: 512 x 512, square, RGBA, as jellyfin-tizen's own icon.png is (looked
+at); another app's notes say 117 x 117 without alpha did not show and the
+launcher wants a square of 512 (edivad1999/nightjar-tizen pull 26). TO SEE.
+
+## 7. The store - later
 
 Seller Office wants: 1920 x 1080 and 512 x 423 icons (PNG, 300 KB),
 screenshots 1920 x 1080 (JPG, 500 KB), a package signed by the author

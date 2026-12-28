@@ -117,6 +117,8 @@ const PHRASE_END = /[,;:\u2013\u2014][)\]"'\u2019\u201d]*\s*$/;
 const DRY_MOVE_S = 0.5;
 /** Standing still this long while playing, the page says what it waits for, ms. */
 const DRY_SAID_MS = 3000;
+/** A server is given this long to say that it is there after something of it could not be read, ms. */
+const THERE_MS = 4000;
 /** Standing still this long, the sound is stopped whatever its server says, ms. */
 const DRY_MOST_MS = 20000;
 /** A sound ending this long before its file's end was cut short, s. */
@@ -830,7 +832,7 @@ function askSource(what: string, there: () => void): void {
     there();
     return;
   }
-  void readBook(mine, 0, 16).then((answer) => {
+  void readBook(mine, 0, 16, THERE_MS).then((answer) => {
     if (!isOpen || copy !== mine) {
       return;
     }

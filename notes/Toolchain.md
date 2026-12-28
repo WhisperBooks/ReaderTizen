@@ -2,8 +2,8 @@
 
 From nothing to `npm run tv` putting the reader on the TV and showing its
 log. Written 2026-12-28 from Samsung's own pages (Sources, at the end);
-NOBODY HAS RUN THESE STEPS WITH THIS REPOSITORY YET: what a step really
-says goes in here with the first run. A third party's word is marked so.
+SEEN on the owner's Windows PC and TV, 2026-12-28: signed, installed, started,
+its log here, at the first try. A third party's word is marked so.
 
 In short:
 
@@ -140,6 +140,16 @@ certificate):
     npm run pack
 
 `build/epubunum-1.0.N.wgt`. It sends no log anywhere.
+
+WHAT IT SAYS WHEN ALL IS WELL (seen) includes two lines that look like
+trouble: "Your data are to be sent over an unencrypted connection" (sdb's, at
+each install) and "Failed open device: Operation not permitted" (tz run's, just
+before "successfully launched").
+
+AN INSTALL TAKES AWAY WHAT THE READER KEPT, as far as seen: Samsung's page says
+that installing over an app uninstalls the old one, and the second start of
+2026-12-28 had a new id and no servers. After `npm run tv` the servers are
+paired again. (That a start WITHOUT an install keeps them: TO SEE.)
 
 ### Looking inside, while it runs
 

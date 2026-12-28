@@ -101,6 +101,8 @@ const NOT_WHOLE = 'not a ZIP';
 const STILL_MS = 25000;
 /** The longest such wait, ms. */
 const STILL_MOST_MS = 300000;
+/** An audiobook's file (bookmanagerd and PicoPanel list them beside the books). */
+const AUDIOBOOK = /\.(m4b|m4a|mp3)$/i;
 /** The most characters kept of a title, an author, an identifier, a path. */
 const TEXT_MOST = 300;
 
@@ -118,6 +120,16 @@ export class CallFailed extends Error {
     super(words);
     this.server = server;
   }
+}
+
+/**
+ * Whether a listed file is an audiobook: nothing to read, and this reader
+ * does not play one by itself yet.
+ * @param book the book as listed.
+ * @returns the answer.
+ */
+export function isAudiobook(book: Book): boolean {
+  return AUDIOBOOK.test(book.name);
 }
 
 /** What is kept, by "<library id>@<server id> <path>" - Public's by "public <path>" (null = not read from the storage yet). */
@@ -422,6 +434,13 @@ async function readOne(book: Book): Promise<'' | 'book' | 'server'> {
     coverType: '', coverHow: '', coverOffset: 0, coverLength: 0, coverSize: 0, coverMethod: 0
   };
   let calls = 0;
+  if (isAudiobook(book)) {
+    meta.problem = 'an audiobook';
+    all()[key] = meta;
+    dirty = true;
+    log('books: "' + tidy(book.name) + '" of "' + shownName(book.server) + '" is an audiobook - not played here yet');
+    return '';
+  }
   try {
     const zip = await EpubArchive.open(book.size, (offset, length) => {
       calls++;

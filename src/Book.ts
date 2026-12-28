@@ -198,6 +198,10 @@ export class Book {
   private state: BookState = CLOSED;
   /** The book's ZIP. */
   private zip: EpubArchive | null = null;
+  /** Reads the open book's bytes (null = none open). */
+  private readAt: ReadAt | null = null;
+  /** Where each sound lies in the book, by its address: its offset and its size - until its index was said. */
+  private soundAt: Record<string, {offset: number; size: number}> = {};
   /** Its /slice addresses. */
   private sliceFor: SliceFor | null = null;
   /** The book is open (its package read). */
@@ -345,6 +349,7 @@ export class Book {
         return;
       }
       this.zip = zip;
+      this.readAt = readAt;
       this.sliceFor = sliceFor;
       this.isOpen = true;
       this.chapterList = pkg.chapters;
@@ -407,6 +412,8 @@ export class Book {
     this.pendingAt = '';
     this.generation++;
     this.zip = null;
+    this.readAt = null;
+    this.soundAt = {};
     this.sliceFor = null;
     this.isOpen = false;
     this.chapterList = [];
@@ -463,6 +470,7 @@ export class Book {
       }
       log(`book: chapter ${index + 1} timed - ${timed}; the thread given back ${slicer.pauses} times`);
       await this.findAudio(clips);
+      this.soundFirst(clips, mine);
     } catch (e) {
       log(`book: chapter ${index + 1} not read - ${errorText(e)}`);
       if (e instanceof CallFailed) {
@@ -602,12 +610,67 @@ export class Book {
         const url = sliceFor(offset, entry.size, audioType(audio) || 'audio/mp4');
         if (url) {
           this.audioUrls.set(audio, url);
+          this.soundAt[url] = {offset: offset, size: entry.size};
           log(`sound: ${audio} at ${offset}, ${(entry.size / 1048576).toFixed(1)} MB`);
         } else {
           this.audioWhy.set(audio, 'its library has no /slice for this book');
         }
       }
     }
+  }
+
+  /**
+   * THE PLAYER FIRST (zip 02): the sound's address given as soon as the
+   * chapter's clips are known, before the page is drawn - a long book's
+   * index took the TV 11 s from a panel, and the drawing 1 s before it.
+   * Only when nothing plays; Play then finds the file on its way.
+   * @param clips the chapter's clips.
+   * @param mine the opening this is of.
+   */
+  private soundFirst(clips: Clip[], mine: number): void {
+    if (mine !== this.generation || this.state.playing || this.playingOn || !clips.length) {
+      return;
+    }
+    const at = this.pendingAt;
+    const clip = (at && clips.find((c) => c.textId === at)) || clips[0];
+    const url = this.audioUrls.get(clip.audio);
+    if (url && url !== this.sound.url) {
+      this.sound.prepare(url, clip.begin, this.rate);
+    }
+  }
+
+  /**
+   * Says in the log how large the playing sound's index is and where it
+   * lies, once a file: what its first sound waited for. Read after that
+   * sound has come, so that it never holds it up.
+   */
+  private sayIndex(): void {
+    const at = this.soundAt[this.sound.url];
+    const readAt = this.readAt;
+    if (!at || !readAt) {
+      return;
+    }
+    delete this.soundAt[this.sound.url];
+    // Walks the MP4's boxes to its index, eight at most.
+    const walk = async (): Promise<void> => {
+      let offset = 0;
+      for (let i = 0; i < 8 && offset + 16 <= at.size; i++) {
+        const b = await readAt(at.offset + offset, 16);
+        const four = (p: number): number => b[p] * 0x1000000 + ((b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]);
+        const type = String.fromCharCode(b[4], b[5], b[6], b[7]);
+        const size = four(0) === 1 ? four(8) * 0x100000000 + four(12) : four(0);
+        if (type === 'moov') {
+          log(`sound: its index is ${(size / 1048576).toFixed(1)} MB, at the ${offset < at.size / 2 ? 'start' : 'END'} of the file`);
+          return;
+        }
+        // (a box's size is the file's word: never followed backwards or on the spot)
+        if (size < 8) {
+          return;
+        }
+        offset += size;
+      }
+    };
+    walk().catch(() => undefined);
   }
 
   /**
@@ -1014,6 +1077,9 @@ export class Book {
     this.followPlayer(s);
     if (!this.state.playing || !s.loaded || !s.settled) {
       return;
+    }
+    if (s.moving) {
+      this.sayIndex();
     }
     const clips = this.clips;
     const time = s.time;

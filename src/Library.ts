@@ -44,7 +44,7 @@
 // A COVER'S ELEMENT IS KEPT while its book is as it was: a list that
 // comes, a proof, a cover that arrives leave the others as they are.
 
-import {onBooksChanged, theReading} from './Books';
+import {isAudiobook, onBooksChanged, theReading} from './Books';
 import {openBox} from './Box';
 import {coverOf, onCoversChanged, pruneCovers, wantCovers} from './Covers';
 import {bigBook, columnCount, libraryOrder, onLibraryLook, showUnavailable} from './LibraryLook';
@@ -270,7 +270,8 @@ function thisBook(entry: Entry): void {
     (entry.available ? '.' : ' - unavailable now: ' + (noNetwork() ? 'this TV has no network' :
       book.server.state === 'books' ? shownName(book.server) + ' does not have its library now' :
       shownName(book.server) + ' is ' + book.server.state) + '.') +
-    (entry.problem === 'not a ZIP' ? '  ' + shownName(book.server) + ' does not have the whole of this book (yet).' :
+    (isAudiobook(book) ? '  It is an audiobook: this reader does not play them yet.' :
+      entry.problem === 'not a ZIP' ? '  ' + shownName(book.server) + ' does not have the whole of this book (yet).' :
       entry.problem ? '  It cannot be read here: ' + entry.problem + '.' : ''), [{label: 'Close'}]);
 }
 
