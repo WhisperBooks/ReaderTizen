@@ -76,22 +76,23 @@ the player had. Cards swapped: the two library folders renamed.
 the Public library read, a PicoPanel of 117 paired and a book played from it,
 the panel's plug pulled and Carry on. His Mac mini's and Pi 5's bookmanagerd are
 0.0.74 and 0.0.81 - link 2, "needs updating" - and stay so for the LG until
-ReaderWebOS has link 3.
+ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
+(Tizen.md 5).
 
 ## Next
 
-1. Zip 03 on the TV: Tizen.md 5's TO SEE.
-2. Home's blank icon (Tizen.md 6): his two looks first.
-3. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
-4. The store (Tizen.md 7): the application's ids, its icons and pictures.
+1. Zip 04 on the TV: Tizen.md 5's TO SEE - the silence between .mp3 files above all.
+2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
+3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
 ## Open, the owner's
 
 - The application's id, epubunumtv.reader, until Seller Office gives its own.
 - Channel up / down as rows and chapters: mine (a Samsung remote has the key
   and an LG's sent the same).
-- AUDIOBOOKS (a PicoPanel lists The Hobbit's .m4b): shown as a book that cannot be
-  opened, and OK says why. Played here, or left out: his to say.
+- AUDIOBOOKS: whether the library marks one's cover as such (Epubunum's
+  ui-audio-only.md 10: an EPUB and an audiobook of one name stand side by side);
+  the 10 s and the chapters on the arrows are that note's.
 - Carry on takes a copy of the same identifier and title only: another
   EDITION of the book has another place.
 
@@ -101,7 +102,10 @@ ReaderWebOS has link 3.
   bookmanagerd 0.0.82 answers its /books 400 "no library given". The same
   change as here is made and tried there as its zip 55, not delivered.
 - ReaderWebOS, from zip 03: a long sound fed (Feed.ts, Mp4.ts, Sound.ts) - once this
-  TV has run it, and the LG's MediaSource is looked at.
+  TV has run it, and the LG's MediaSource is looked at. The TV has (1.0.3).
+- ReaderWebOS, from zip 04: audiobooks.
+- Epubunum, notes/ui-audio-only.md 8 - 9: this reader's column; that bookmanagerd and
+  the PicoPanel list .m4b and .mp3 files now (its 9.4 says none does).
 - ReaderWebOS, from zip 02: the player first, a server known to be away not waited
   for, an audiobook named as one.
 - Epubunum, notes/Link-libraries.md's table and notes/OtherPlatforms.md's
@@ -196,4 +200,39 @@ notes/Toolchain.md, src/Book.ts, Sound.ts; NEW: src/Feed.ts, src/Mp4.ts.
   02's tests again.
 - NOT KNOWN UNTIL THE TV: Tizen.md 5.
 
-Last number used: 3
+## Zip 04 (on top of zip 03): audiobooks
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/css/reader.css,
+notes/Tizen.md, src/Book.ts, Books.ts, Library.ts, MenuBox.ts, Mp4.ts, Page.ts,
+Servers.ts, Shelf.ts, Sound.ts; NEW: src/AudioBook.ts, AudioFile.ts, AudioScreen.ts,
+Boxes.ts, Folders.ts.
+- THE OWNER 2026-12-28: "Audiobook - visible, won't play, no cover"; 15:45 "yes 04";
+  16:15, of 1.0.3 with five of Terry Brooks's books on the panel: "I just added some
+  chapterised mp3 audiobooks - each chapter is listed as a book".
+- THE RULES are Epubunum's notes/ui-audio-only.md: the screen (3), the keys (4),
+  Bedtime (5), what is read out of the files (6), known by the first file's name and
+  its folder's (6), never an edition of an EPUB (7).
+- Folders.ts: the .mp3 files of a folder put together as the list comes, by names
+  alone (a number in front, or alike but for numbers). NOT AS THE DELPHI READER: not
+  by the album's tag - files with no numbers in one folder stay books of their own;
+  the order is the names', not the track tags'. "Disc 1" and "Disc 2" are two books
+  (its own 9.6 too).
+- AudioFile.ts: tags, picture and chapters of an .m4b (moov) and an .mp3 (ID3), an
+  .mp3's length. AudioBook.ts: a place is a file and the seconds in it.
+  AudioScreen.ts: the screen. Page.ts has a Book or an AudioBook as its OpenBook.
+- THE SOUND FIRST: the other files, the picture and names that lie in the sound are
+  read once the player has 30 s more (a minute at most): asked for at once they made
+  a slow link's sound stand still.
+- Left out of an audiobook's menu: Highlighting, Text size, Follow reading.
+- Sound.soundFile: a file's index is kept between openings (four files), read-along
+  books' too: 2 s less at the second opening, by his log of 1.0.3.
+- SEEN HERE (Chrome headless, bookmanagerd 0.0.82; made files): .m4b with a list, with
+  300 chapters in a track only, 9 hours; .mp3 with CHAP frames; 13 files in a folder
+  with tags, without, "CD 1", a folder with no numbers, "1984.mp3" beside "2001.mp3";
+  all keys, a key held, the bar and the buttons by the pointer, Contents, Bedtime and
+  Recall, the speed, the end, over the join of two files; the server killed in a file
+  and at a join, Carry on from it and from another; another session; a slow link; an
+  unfinished copy. Zips 01's to 03's tests again.
+- NOT KNOWN UNTIL THE TV: Tizen.md 5.
+
+Last number used: 4

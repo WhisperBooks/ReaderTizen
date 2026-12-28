@@ -5,7 +5,8 @@ media overlays) streamed from a server on the home network - the headless
 [fpcBookManager](https://github.com/WhisperBooks/fpcBookManager) (0.0.82 or
 later) or a [PicoPanel](https://github.com/WhisperBooks/PicoPanel) (build
 117 or later) - and from the Public library on the web, read aloud with
-each word lit as it is spoken.
+each word lit as it is spoken. Audiobooks too (.m4b, .m4a, .mp3): their cover,
+chapters and place on the screen.
 
 It speaks LINK 3 (Epubunum's `notes/Link-protocol.md` and
 `notes/Link-libraries.md`): a server is one thing, the libraries in it
@@ -20,9 +21,8 @@ Samsung's put in (`src/Tv.ts`).
 
 **Run on the owner's TV (2026-12-28, Tizen 8.0):** the Public library, a
 PicoPanel paired, a book played from it, the panel gone and back; the speeds, the
-play and channel keys. A long book's sound (a file of hours) is given to the
-player piece by piece since zip 03, not on the TV yet. An audiobook
-(.m4b) is listed and not played yet.
+play and channel keys, a 9 hour book 3 s after it is asked for. Audiobooks
+(zip 04) are not on the TV yet.
 
 ## Putting it on a TV
 
@@ -39,17 +39,25 @@ Developer Mode, the certificate. Then:
 
 ## The remote
 
-| Key | In the library | On a page |
-|---|---|---|
-| Arrows | choose a book | paragraph before / after; sentence before / after |
-| OK | opens the book | the menu - Play / Pause chosen |
-| OK held | the book's menu | in Bedtime: the menu |
-| Play / Pause | - | plays, pauses |
-| Channel up / down | two rows | the chapter before / after |
-| Back | asks whether to leave | the library |
+| Key | In the library | On a page | On an audiobook |
+|---|---|---|---|
+| Up / Down | choose a book | paragraph before / after | the chapter before / after |
+| Left / Right | choose a book | sentence before / after | 10 s back / on |
+| OK | opens the book | the menu - Play / Pause chosen | the same |
+| OK held | the book's menu | in Bedtime: the menu | the same |
+| Play / Pause | - | plays, pauses | the same |
+| Channel up / down | two rows | the chapter before / after | the same |
+| Back | asks whether to leave | the library | the library |
 
 The first start shows the Public library. A server of your own: Menu,
 Select library, Private; choose it, and type the six digits it shows.
+
+## Audiobooks
+
+An .m4b or .m4a is a book, its chapters the file's own. The .mp3 files of one
+folder are one book, each a chapter, when their names begin with a number or
+differ only in their numbers. An audiobook and a read-along book of the same
+name both show.
 
 ## When a server goes while a book plays
 
@@ -62,7 +70,7 @@ Never by itself.
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts` and `Mp4.ts` (a long sound given piece by piece), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts` and `Mp4.ts` (a long sound given piece by piece), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

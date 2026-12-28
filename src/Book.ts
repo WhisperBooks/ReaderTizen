@@ -34,7 +34,7 @@ import {
 } from './Epub';
 import {CallFailed} from './Books';
 import {log, tidy} from './Log';
-import {Sound, SoundState, SoundFile} from './Sound';
+import {Sound, soundFile, SoundState} from './Sound';
 import {Slicer} from './Slice';
 import {ReadAt} from './Zip';
 
@@ -84,6 +84,59 @@ export interface BookState {
   playing: boolean;
   /** How far through the book the cursor is, 0 - 1 (by the spine files' sizes, and the text before the cursor in the file shown). */
   progress: number;
+  /** An audiobook's own (AudioBook.ts): its screen is another one (null = a book with its words). */
+  audio: AudioPlace | null;
+}
+
+/** What an audiobook shows of its place (zip 04). */
+export interface AudioPlace {
+  /** Who reads it ('' = not known). */
+  narrator: string;
+  /** What its chapters are counted as: "Chapter", or "Part" - many files, whose names count the chapters their own way. */
+  counted: string;
+  /** The place, s from the book's start (0 while its length is not known). */
+  time: number;
+  /** The book's length, s (0 = not known yet). */
+  duration: number;
+  /** The place in the chapter, s. */
+  within: number;
+  /** The chapter's length, s (0 = not known yet). */
+  length: number;
+  /** Its picture's address ('' = none here). */
+  picture: string;
+}
+
+/**
+ * What the page asks of the open book, whichever kind it is: one with its
+ * words (Book) or an audiobook (AudioBook).
+ */
+export interface OpenBook {
+  /** The state now. */
+  readonly current: BookState;
+  /** What its place and its bookmarks are kept by ('' = none open). */
+  readonly identityNow: string;
+  /** There is something of it to play or show (false: it went while it was read). */
+  readonly isRead: boolean;
+  /** Closes it: its place kept, the sound stopped. */
+  close(): Promise<void>;
+  /** Plays, or pauses. */
+  togglePlay(): void;
+  /** The small step (Left / Right): a sentence, 10 s. */
+  sentence(step: number): void;
+  /** The step of Up / Down: a paragraph, a chapter. */
+  move(step: number): void;
+  /** The chapter after (1) or before (-1). */
+  go(step: number): Promise<void>;
+  /** Goes to an entry of the contents, or a bookmark. */
+  goTo(item: ContentsItem): Promise<void>;
+  /** The contents' entry the place is in. */
+  entryNow(): number;
+  /** Where it is, for a bookmark. */
+  placeNow(): {chapter: number; id: string; clip: number};
+  /** Its sound's addresses made anew. */
+  renewAudio(): Promise<void>;
+  /** The speed. */
+  setRate(rate: number): void;
 }
 
 /** Told at every change. */
@@ -93,7 +146,7 @@ export type BookListener = (state: BookState) => void;
 export type SliceFor = (offset: number, length: number, type: string) => string;
 
 /** The state with no book. */
-const CLOSED: BookState = {
+export const CLOSED: BookState = {
   open: false,
   title: '',
   author: '',
@@ -110,6 +163,7 @@ const CLOSED: BookState = {
   litBlock: -1,
   litUnit: '',
   playing: false,
+  audio: null,
 };
 
 /** Within this of a clip's start counts as its start (the timeupdate's step is 0.25 s). */
@@ -126,7 +180,7 @@ const KEY_OPENED = 'readerOpened';
  * @param error what was thrown.
  * @returns the words.
  */
-function errorText(error: unknown): string {
+export function errorText(error: unknown): string {
   return tidy(error instanceof Error ? error.message : String(error));
 }
 
@@ -135,7 +189,7 @@ function errorText(error: unknown): string {
  * @param key its name in the storage.
  * @returns the object ({} when there is none, or it is not one).
  */
-function keptObject(key: string): Record<string, unknown> {
+export function keptObject(key: string): Record<string, unknown> {
   try {
     const read: unknown = JSON.parse(window.localStorage.getItem(key) || '{}');
     return read && typeof read === 'object' && !(read instanceof Array) ? (read as Record<string, unknown>) : {};
@@ -150,7 +204,7 @@ function keptObject(key: string): Record<string, unknown> {
  * @param value the object.
  * @param what what it is, for the log.
  */
-function keepObject(key: string, value: unknown, what: string): void {
+export function keepObject(key: string, value: unknown, what: string): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
@@ -189,7 +243,7 @@ export function identityOf(identifier: string, title: string, name: string): str
  * or earlier in the file, is sought. Past a chapter's last clip the sound
  * plays on and the next chapter is read.
  */
-export class Book {
+export class Book implements OpenBook {
   /** The sound. */
   private readonly sound: Sound;
   /** Who is told. */
@@ -200,8 +254,8 @@ export class Book {
   private zip: EpubArchive | null = null;
   /** Reads the open book's bytes (null = none open). */
   private readAt: ReadAt | null = null;
-  /** The open book's sounds as the reader reads them, by their paths (an index once looked at is kept while it is open). */
-  private soundFiles = new Map<string, SoundFile>();
+  /** What the open book's file is, wherever it lies: its sounds are known again by it (Sound.soundFile). */
+  private fileKey = '';
   /** Its /slice addresses. */
   private sliceFor: SliceFor | null = null;
   /** The book is open (its package read). */
@@ -336,8 +390,9 @@ export class Book {
    * @param size its size.
    * @param readAt reads its bytes.
    * @param sliceFor makes the /slice address of a part of it (null = no sound yet: the book is always paused).
+   * @param fileKey what its file is: its library, path, size and date.
    */
-  async open(name: string, size: number, readAt: ReadAt, sliceFor: SliceFor | null): Promise<void> {
+  async open(name: string, size: number, readAt: ReadAt, sliceFor: SliceFor | null, fileKey: string): Promise<void> {
     await this.close();
     const mine = ++this.generation;
     this.set({...CLOSED, open: true, title: name, busy: `Opening ${name}`});
@@ -351,6 +406,7 @@ export class Book {
       this.zip = zip;
       this.readAt = readAt;
       this.sliceFor = sliceFor;
+      this.fileKey = fileKey;
       this.isOpen = true;
       this.chapterList = pkg.chapters;
       this.chapterStarts = [0];
@@ -378,8 +434,7 @@ export class Book {
         return;
       }
       this.identity = identityOf(pkg.identifier, pkg.title, name);
-      this.opened = {...this.opened, [this.identity]: Date.now()};
-      keepObject(KEY_OPENED, this.opened, 'the opened time');
+      this.noteOpened(this.identity);
       const places = this.loadPlaces();
       const kept = places[this.identity];
       if (kept && kept.chapter >= 0 && kept.chapter < pkg.chapters.length) {
@@ -413,7 +468,6 @@ export class Book {
     this.generation++;
     this.zip = null;
     this.readAt = null;
-    this.soundFiles.clear();
     this.sound.forget();
     this.sliceFor = null;
     this.isOpen = false;
@@ -612,14 +666,9 @@ export class Book {
         if (url) {
           this.audioUrls.set(audio, url);
           const readAt = this.readAt;
-          let file = this.soundFiles.get(audio);
-          if (!file && readAt) {
+          if (readAt) {
             const from = offset;
-            file = {read: (at, length) => readAt(from + at, length), size: entry.size};
-            this.soundFiles.set(audio, file);
-          }
-          if (file) {
-            this.sound.know(url, file);
+            this.sound.know(url, soundFile(this.fileKey + ' ' + from, entry.size, (at, length) => readAt(from + at, length)));
           }
           log(`sound: ${audio} at ${offset}, ${(entry.size / 1048576).toFixed(1)} MB`);
         } else {
@@ -1133,6 +1182,15 @@ export class Book {
   }
 
   /**
+   * Keeps that a book is opened now.
+   * @param identity its identity.
+   */
+  noteOpened(identity: string): void {
+    this.opened = {...this.opened, [identity]: Date.now()};
+    keepObject(KEY_OPENED, this.opened, 'the opened time');
+  }
+
+  /**
    * When a book was last opened here.
    * @param identity its identity (identityOf).
    * @returns ms since 1970 (0 = never).
@@ -1184,6 +1242,11 @@ export class Book {
    */
   get identityNow(): string {
     return this.identity;
+  }
+
+  /** Whether a chapter of it is here. */
+  get isRead(): boolean {
+    return this.state.blocks.length > 0;
   }
 
   /**

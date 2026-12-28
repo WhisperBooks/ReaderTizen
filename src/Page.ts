@@ -68,9 +68,12 @@
 // ...", "Reading ...") shows in a box once it has lasted 0.4 s
 // (ui-design-1, "Opening shows what it is doing" - ReaderVega's way).
 
+import {AudioBook, AudioPart} from './AudioBook';
+import {AudioScreen, timeText} from './AudioScreen';
 import {beginBedtime, marksOf, press} from './Bedtime';
-import {Book, BookState} from './Book';
-import {readAt} from './Books';
+import {Book, BookState, OpenBook} from './Book';
+import {audioIdentity, fileKey, isAudiobook, isPart, readAt} from './Books';
+import {coverOf} from './Covers';
 import {startScreenOn} from './ScreenOn';
 import {openBox} from './Box';
 import {Block} from './Epub';
@@ -126,8 +129,14 @@ const CUT_SHORT_S = 5;
 
 /** The sound. */
 const sound = new Sound();
-/** The one book it reads. */
-const book = new Book(sound);
+/** The book with its words that is read. */
+const wordsBook = new Book(sound);
+/** The audiobook that is heard (zip 04). */
+const audioBook = new AudioBook(sound);
+/** The one of the two that is open, or was last. */
+let book: OpenBook = wordsBook;
+/** An audiobook's screen, in the page's place. */
+const audioScreen = new AudioScreen();
 /** The copy the open book is read from (null = none open). */
 let copy: Copy | null = null;
 /** The open book as the shelf knows it, for another copy of it. */
@@ -297,7 +306,8 @@ function stepSpeed(by: number): string {
     } catch (e) {
       // (not kept: this run only)
     }
-    book.setRate(speed);
+    wordsBook.setRate(speed);
+    audioBook.setRate(speed);
   }
   return speedWords();
 }
@@ -520,16 +530,18 @@ function wait(): void {
  * @param s the state.
  */
 function show(s: BookState): void {
-  if (!isOpen || !s.open) {
+  if (!isOpen || !s.open || s !== book.current) {
     return;
   }
-  whereEl.textContent = s.chapterTitle;
+  // (an audiobook's chapter is on its own screen)
+  whereEl.textContent = s.audio ? '' : s.chapterTitle;
   footLeft.textContent = s.title + (s.author ? ' - ' + s.author : '');
   footMiddle.textContent = Math.floor(s.progress * 100) + '%';
   fillEl.style.width = (s.progress * 100).toFixed(2) + '%';
   problemEl.textContent = s.problem;
   problemEl.style.display = s.problem ? 'block' : 'none';
-  viewEl.style.display = s.problem ? 'none' : 'block';
+  viewEl.style.display = s.problem || s.audio ? 'none' : 'block';
+  audioScreen.root.style.display = s.audio && !s.problem ? 'block' : 'none';
   if (s.problem !== problemSeen) {
     problemSeen = s.problem;
     if (s.problem) {
@@ -537,6 +549,10 @@ function show(s: BookState): void {
     }
   }
   wait();
+  if (s.audio) {
+    audioScreen.show(s, copy ? coverOf(copy) : '');
+    return;
+  }
   // while it plays the text moves at once; paused, it glides
   if (textEl.classList.contains('playing') !== s.playing) {
     textEl.classList.toggle('playing', s.playing);
@@ -632,7 +648,9 @@ function mark(by: string, place?: {chapter: number; id: string; clip: number}): 
   if (!isOpen || s.busy || s.problem || !book.identityNow) {
     return;
   }
-  press(book.identityNow, {chapter: at.chapter, id: at.id, at: Date.now(), where: s.chapterTitle}, by, at.clip);
+  // (an audiobook's chapters are long: the time in it too - ui-audio-only.md 5)
+  const where = s.audio ? (s.chapterTitle ? s.chapterTitle + ', ' : '') + timeText(s.audio.within) : s.chapterTitle;
+  press(book.identityNow, {chapter: at.chapter, id: at.id, at: Date.now(), where: where}, by, at.clip);
   showMode();
 }
 
@@ -683,6 +701,7 @@ function recall(index: number): void {
  */
 function menu(): void {
   openPageMenu(book.current.title, tvWords, {
+    audio: !!book.current.audio,
     mode: () => bedtime ? 'Bedtime' : 'Normal',
     setMode: setMode,
     marks: () => marksOf(book.identityNow).map((m) => ({when: whenWords(m.at), where: m.where})),
@@ -730,7 +749,7 @@ function menu(): void {
  */
 function playPause(): void {
   const s = book.current;
-  if (!s.playing && !s.busy && copy && (!available(copy) || !!s.problem || !s.blocks.length)) {
+  if (!s.playing && !s.busy && copy && (!available(copy) || !!s.problem || !book.isRead)) {
     carryOn();
     return;
   }
@@ -749,9 +768,23 @@ function readFrom(from: Copy, title: string): void {
   dry.waiting = false;
   cutAt = -1;
   keepUsed(from);
-  // its sound: where a file lies in the book, by a signed /slice address of the copy's server
-  void book.open(title, from.size, (offset, length) => readAt(from, offset, length),
-    (offset, length, type) => sliceOf(from, offset, length, type));
+  // Reads the copy's bytes.
+  const read = (offset: number, length: number): Promise<Uint8Array> => readAt(from, offset, length);
+  // The address of a sound that lies in it: a signed /slice of the copy's server.
+  const slice = (offset: number, length: number, type: string): string => sliceOf(from, offset, length, type);
+  if (isAudiobook(from)) {
+    const identity = audioIdentity(from);
+    book = audioBook;
+    wordsBook.noteOpened(identity);
+    void audioBook.open({identity: identity, title: title, author: opened ? opened.author : '', alone: isPart(from),
+      parts: (from.parts || [from]).map((part): AudioPart => ({
+        name: part.name, size: part.size, fileKey: fileKey(part), readAt: (offset, length) => readAt(part, offset, length),
+        address: () => sliceOf(part, 0, part.size, /\.mp3$/i.test(part.name) ? 'audio/mpeg' : 'audio/mp4')
+      }))});
+    return;
+  }
+  book = wordsBook;
+  void wordsBook.open(title, from.size, read, slice, fileKey(from));
 }
 
 /**
@@ -807,7 +840,7 @@ function carryOn(): void {
     soundGone('no other server has the book now');
     return;
   }
-  if (!book.current.blocks.length || book.current.problem) {
+  if (!book.isRead || book.current.problem) {
     // (it went while a chapter was read)
     readFrom(mine, title);
     return;
@@ -1013,10 +1046,10 @@ let openedRead = false;
  */
 export function lastOpened(identity: string): number {
   if (!openedRead) {
-    book.loadOpened();
+    wordsBook.loadOpened();
     openedRead = true;
   }
-  return book.openedAt(identity);
+  return wordsBook.openedAt(identity);
 }
 
 /**
@@ -1047,10 +1080,29 @@ export function startPage(tv: string): void {
   foot.appendChild(footMiddle);
   layer.root.appendChild(top);
   layer.root.appendChild(viewEl);
+  layer.root.appendChild(audioScreen.root);
   layer.root.appendChild(problemEl);
   layer.root.appendChild(track);
   layer.root.appendChild(foot);
   layer.root.appendChild(waitEl);
+  // the pointer on an audiobook's buttons and its bar (in Bedtime the click is the layer's: a mark)
+  audioScreen.onAction = (action) => {
+    if (bedtime) {
+      return;
+    }
+    switch (action) {
+      case 'chapterBack': void book.go(-1); break;
+      case 'back': book.sentence(-1); break;
+      case 'play': playPause(); break;
+      case 'on': book.sentence(1); break;
+      default: void book.go(1);
+    }
+  };
+  audioScreen.onSeek = (share) => {
+    if (!bedtime) {
+      audioBook.toShare(share);
+    }
+  };
   layer.onBack = close;
   startScreenOn(() => isOpen && book.current.playing && sound.current.playing);
   layer.onKey = (code: number, e: KeyboardEvent): boolean => {
@@ -1104,7 +1156,7 @@ export function startPage(tv: string): void {
   };
   // the wheel moves the text by hand while paused; the next step brings it back
   layer.onWheel = (down: boolean) => {
-    if (!book.current.playing && !book.current.busy) {
+    if (!book.current.playing && !book.current.busy && !book.current.audio) {
       moveTo(scrolled + (down ? WHEEL_PX : -WHEEL_PX));
       movedFor = '';
     }
@@ -1132,7 +1184,8 @@ export function startPage(tv: string): void {
     const kept = Number(window.localStorage.getItem(KEY_SPEED));
     if (SPEEDS.indexOf(kept) >= 0 && kept !== 1) {
       speed = kept;
-      book.setRate(speed);
+      wordsBook.setRate(speed);
+      audioBook.setRate(speed);
       log('page: the speed kept - ' + speedWords());
     }
     if (window.localStorage.getItem(KEY_FOLLOW) === 'Page turns') {
@@ -1159,8 +1212,9 @@ export function startPage(tv: string): void {
   } catch (e) {
     // (no storage, or not JSON: the page's own)
   }
-  book.loadOpened();
-  book.listen(show);
+  wordsBook.loadOpened();
+  wordsBook.listen(show);
+  audioBook.listen(show);
   // the sound's own changes: only the box follows them here (the book follows the rest)
   sound.listen(wait);
   // (its end told once: the state says "ended" until the next play)

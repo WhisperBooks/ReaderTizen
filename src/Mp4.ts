@@ -12,20 +12,7 @@
 // player gets the file's address as before. Every number is the file's word:
 // checked before it is used.
 
-/** Reads bytes of the sound's file. */
-export type ReadSound = (offset: number, length: number) => Promise<Uint8Array>;
-
-/** A box: its type, where its contents begin and where it ends. */
-interface Box {
-  /** Four letters. */
-  type: string;
-  /** Its first byte (its header's). */
-  start: number;
-  /** Its contents' first byte. */
-  at: number;
-  /** The byte after it. */
-  end: number;
-}
+import {Box, join, PAGE, Pages, u32} from './Boxes';
 
 /** A table: where its entries begin, and how many there are. */
 interface Table {
@@ -35,41 +22,12 @@ interface Table {
   count: number;
 }
 
-/** The tables are read in pieces of this many bytes. */
-const PAGE = 16384;
-/** The most pages kept (1 MB). */
-const PAGES_MOST = 64;
 /** The most bytes of a table that must be here whole (which chunk has how many frames; the durations). */
 const WHOLE_MOST = 4194304;
 /** A gap up to this between two chunks is read through rather than asked for apart. */
 const GAP_MOST = 65536;
 /** The most frames counted through from a chunk's start (a file with all of it in one chunk is not for this). */
 const COUNT_MOST = 20000;
-
-/**
- * A 32-bit number of some bytes.
- * @param b the bytes.
- * @param at where.
- * @returns it.
- */
-function u32(b: Uint8Array, at: number): number {
-  return b[at] * 0x1000000 + ((b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]);
-}
-
-/**
- * Bytes put together.
- * @param parts them.
- * @returns one array.
- */
-function join(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
-}
 
 /**
  * 32-bit numbers as bytes.
@@ -137,27 +95,23 @@ export class SoundIndex {
   private lengths: {frame: number; each: number; time: number}[] = [];
   /** The description of the sound, as it lies in the file. */
   private described = new Uint8Array(0);
-  /** Pieces of the tables kept, by their number. */
-  private pages = new Map<number, Promise<Uint8Array>>();
   /** The pieces made so far (each is numbered). */
   private made = 0;
 
   /**
    * Over one file.
-   * @param read reads its bytes.
-   * @param length its size.
+   * @param file its bytes, by pages.
    */
-  private constructor(private read: ReadSound, private length: number) {}
+  private constructor(private file: Pages) {}
 
   /**
    * Opens a file's index: some small reads, whatever its size.
-   * @param read reads the file's bytes.
-   * @param length the file's size.
+   * @param file the file.
    * @param least an index smaller than this is not worth it, bytes.
    * @returns the index, or why the player is to have the file itself.
    */
-  static async open(read: ReadSound, length: number, least: number): Promise<{index: SoundIndex | null; why: string}> {
-    const index = new SoundIndex(read, length);
+  static async open(file: Pages, least: number): Promise<{index: SoundIndex | null; why: string}> {
+    const index = new SoundIndex(file);
     try {
       const why = await index.find(least);
       return {index: why ? null : index, why: why};
@@ -167,85 +121,18 @@ export class SoundIndex {
   }
 
   /**
-   * Bytes of the tables, by pages kept.
-   * @param at the first.
-   * @param count how many.
-   * @returns them.
-   */
-  private async bytes(at: number, count: number): Promise<Uint8Array> {
-    if (at < 0 || count < 0 || at + count > this.length) {
-      throw new Error('it points outside the file');
-    }
-    const parts: Uint8Array[] = [];
-    for (let page = Math.floor(at / PAGE); page * PAGE < at + count; page++) {
-      let got = this.pages.get(page);
-      if (!got) {
-        const from = page * PAGE;
-        got = this.read(from, Math.min(PAGE, this.length - from));
-        this.pages.set(page, got);
-        // (a read that failed is not kept: asked for again)
-        got.catch(() => this.pages.delete(page));
-        if (this.pages.size > PAGES_MOST) {
-          this.pages.delete(this.pages.keys().next().value as number);
-        }
-      }
-      const bytes = await got;
-      const first = Math.max(0, at - page * PAGE);
-      parts.push(bytes.subarray(first, Math.min(bytes.length, at + count - page * PAGE)));
-    }
-    const out = parts.length === 1 ? parts[0] : join(parts);
-    if (out.length !== count) {
-      throw new Error('a part of it did not come whole');
-    }
-    return out;
-  }
-
-  /**
-   * The boxes inside a stretch of the file.
-   * @param from its first byte.
-   * @param to the byte after it.
-   * @param until stop after one of this type ('' = all).
-   * @returns them.
-   */
-  private async boxes(from: number, to: number, until = ''): Promise<Box[]> {
-    const out: Box[] = [];
-    let at = from;
-    while (at + 8 <= to && out.length < 64) {
-      const head = await this.bytes(at, Math.min(16, to - at));
-      const type = String.fromCharCode(head[4], head[5], head[6], head[7]);
-      let size = u32(head, 0);
-      let header = 8;
-      if (size === 1 && head.length === 16) {
-        size = u32(head, 8) * 0x100000000 + u32(head, 12);
-        header = 16;
-      } else if (size === 0) {
-        size = to - at;
-      }
-      if (size < header || at + size > to) {
-        throw new Error('a box of a wrong size');
-      }
-      out.push({type: type, start: at, at: at + header, end: at + size});
-      if (type === until) {
-        break;
-      }
-      at += size;
-    }
-    return out;
-  }
-
-  /**
    * A table's bytes, whole.
    * @param of its box.
    * @param each an entry's size.
    * @returns the bytes of its entries, and their count.
    */
   private async whole(of: Box, each: number): Promise<{b: Uint8Array; count: number}> {
-    const count = u32(await this.bytes(of.at, 8), 4);
+    const count = u32(await this.file.bytes(of.at, 8), 4);
     const size = count * each;
     if (size > WHOLE_MOST || of.at + 8 + size > of.end) {
       throw new Error('a table too large');
     }
-    return {b: size > PAGE ? await this.read(of.at + 8, size) : await this.bytes(of.at + 8, size), count: count};
+    return {b: size > PAGE ? await this.file.read(of.at + 8, size) : await this.file.bytes(of.at + 8, size), count: count};
   }
 
   /**
@@ -254,21 +141,21 @@ export class SoundIndex {
    * @returns '' or why this file is not for this.
    */
   private async find(least: number): Promise<string> {
-    const moov = (await this.boxes(0, this.length, 'moov')).filter((b) => b.type === 'moov')[0];
+    const moov = (await this.file.boxes(0, this.file.length, 'moov')).filter((b) => b.type === 'moov')[0];
     if (!moov) {
       return 'not an MP4 with an index';
     }
     this.size = moov.end - moov.start;
-    this.atEnd = moov.start > this.length / 2;
+    this.atEnd = moov.start > this.file.length / 2;
     if (this.size < least) {
       return 'its index is small';
     }
-    for (const trak of (await this.boxes(moov.at, moov.end)).filter((b) => b.type === 'trak')) {
-      const parts = await this.boxes(trak.at, trak.end);
+    for (const trak of (await this.file.boxes(moov.at, moov.end)).filter((b) => b.type === 'trak')) {
+      const parts = await this.file.boxes(trak.at, trak.end);
       const mdia = parts.filter((b) => b.type === 'mdia')[0];
-      const inside = mdia ? await this.boxes(mdia.at, mdia.end) : [];
+      const inside = mdia ? await this.file.boxes(mdia.at, mdia.end) : [];
       const hdlr = inside.filter((b) => b.type === 'hdlr')[0];
-      if (!hdlr || String.fromCharCode(...Array.from((await this.bytes(hdlr.at, 12)).subarray(8, 12))) !== 'soun') {
+      if (!hdlr || String.fromCharCode(...Array.from((await this.file.bytes(hdlr.at, 12)).subarray(8, 12))) !== 'soun') {
         continue;
       }
       return this.track(parts, inside);
@@ -285,14 +172,14 @@ export class SoundIndex {
   private async track(parts: Box[], inside: Box[]): Promise<string> {
     const mdhd = inside.filter((b) => b.type === 'mdhd')[0];
     const minf = inside.filter((b) => b.type === 'minf')[0];
-    const stblBox = minf ? (await this.boxes(minf.at, minf.end)).filter((b) => b.type === 'stbl')[0] : undefined;
+    const stblBox = minf ? (await this.file.boxes(minf.at, minf.end)).filter((b) => b.type === 'stbl')[0] : undefined;
     if (!mdhd || !stblBox) {
       return 'its sound track is not whole';
     }
-    const head = await this.bytes(mdhd.at, 24);
+    const head = await this.file.bytes(mdhd.at, 24);
     this.scale = u32(head, head[0] === 1 ? 20 : 12);
     const tables: Record<string, Box> = {};
-    for (const b of await this.boxes(stblBox.at, stblBox.end)) {
+    for (const b of await this.file.boxes(stblBox.at, stblBox.end)) {
       tables[b.type] = b;
     }
     const offsets = tables.stco || tables.co64;
@@ -302,19 +189,19 @@ export class SoundIndex {
     if (tables.stsd.end - tables.stsd.at > PAGE) {
       return 'its sound is described at length';
     }
-    this.described = (await this.bytes(tables.stsd.start, tables.stsd.end - tables.stsd.start)).slice(0);
+    this.described = (await this.file.bytes(tables.stsd.start, tables.stsd.end - tables.stsd.start)).slice(0);
     const kind = this.kindOf(this.described);
     if (!kind) {
       return 'its sound is not plain AAC';
     }
     this.mime = 'audio/mp4; codecs="' + kind + '"';
 
-    const stsz = await this.bytes(tables.stsz.at, 12);
+    const stsz = await this.file.bytes(tables.stsz.at, 12);
     this.same = u32(stsz, 4);
     this.frames = u32(stsz, 8);
     this.sizes = {at: tables.stsz.at + 12, count: this.frames};
     this.wide = !tables.stco;
-    this.chunks = {at: offsets.at + 8, count: u32(await this.bytes(offsets.at, 8), 4)};
+    this.chunks = {at: offsets.at + 8, count: u32(await this.file.bytes(offsets.at, 8), 4)};
     if (!this.frames || !this.chunks.count || (!this.same && this.sizes.at + this.frames * 4 > tables.stsz.end) ||
         this.chunks.at + this.chunks.count * (this.wide ? 8 : 4) > offsets.end) {
       return 'its tables are not whole';
@@ -356,9 +243,9 @@ export class SoundIndex {
 
     // the edit list: the encoder's first frames, left out by a player (one plain entry, or none)
     const edts = parts.filter((b) => b.type === 'edts')[0];
-    const elst = edts ? (await this.boxes(edts.at, edts.end)).filter((b) => b.type === 'elst')[0] : undefined;
+    const elst = edts ? (await this.file.boxes(edts.at, edts.end)).filter((b) => b.type === 'elst')[0] : undefined;
     if (elst) {
-      const b = await this.bytes(elst.at, Math.min(28, elst.end - elst.at));
+      const b = await this.file.bytes(elst.at, Math.min(28, elst.end - elst.at));
       const from = b[0] === 1 ? u32(b, 16) * 0x100000000 + u32(b, 20) : u32(b, 12);
       if (u32(b, 4) !== 1 || from > this.scale) {
         return 'it is edited';
@@ -507,7 +394,7 @@ export class SoundIndex {
    */
   private async sizesOf(first: number, count: number): Promise<number[]> {
     const out: number[] = [];
-    const b = this.same ? null : await this.bytes(this.sizes.at + first * 4, count * 4);
+    const b = this.same ? null : await this.file.bytes(this.sizes.at + first * 4, count * 4);
     for (let i = 0; i < count; i++) {
       out.push(b ? u32(b, i * 4) : this.same);
     }
@@ -534,7 +421,7 @@ export class SoundIndex {
       }
       const upTo = Math.min(chunk.first + chunk.each, first + count);
       const width = this.wide ? 8 : 4;
-      const o = await this.bytes(this.chunks.at + chunk.chunk * width, width);
+      const o = await this.file.bytes(this.chunks.at + chunk.chunk * width, width);
       let at = this.wide ? u32(o, 0) * 0x100000000 + u32(o, 4) : u32(o, 0);
       const all = await this.sizesOf(chunk.first, upTo - chunk.first);
       for (let i = 0; i < all.length; i++) {
@@ -556,10 +443,10 @@ export class SoundIndex {
       }
       const from = spans[i].at;
       const length = spans[j - 1].end - from;
-      if (from + length > this.length) {
+      if (from + length > this.file.length) {
         throw new Error('a frame outside the file');
       }
-      const got = await this.read(from, length);
+      const got = await this.file.read(from, length);
       if (got.length !== length) {
         throw new Error('the sound did not come whole');
       }

@@ -20,7 +20,7 @@
 // read from the source used last, while that is there. If that goes, from
 // the other"). The title's count is of entries.
 
-import {BookMeta, detailsOf} from './Books';
+import {audioIdentity, BookMeta, detailsOf, isAudiobook} from './Books';
 import {available, Book, libraryKey, shownName, sourceKey, theBooks} from './Servers';
 
 /** One book of the shelf, however many BookManagers list it. */
@@ -136,6 +136,10 @@ export function editionKeyOf(title: string, author: string): string {
  * @returns its keys (two copies with one in common are one book).
  */
 function keysOf(book: Book, meta: BookMeta | null): string[] {
+  if (isAudiobook(book)) {
+    // (never an edition of the book of the same name and author: both show - ui-audio-only.md 7)
+    return ['a|' + audioIdentity(book)];
+  }
   if (!meta || meta.problem || !meta.title) {
     // (not read, or it cannot be: its file's name is all there is)
     return ['f|' + book.name.toLowerCase()];
@@ -286,7 +290,8 @@ export function theShelf(): Entry[] {
       year: meta && meta.year > 0 ? meta.year : 0,
       genre: meta ? meta.genre : '',
       // (as Book.open makes it: the package's identifier and title, the title shown as the name)
-      identity: meta && (meta.identifier || meta.title) ? meta.identifier + '|' + meta.title : title,
+      identity: isAudiobook(book) ? audioIdentity(book) :
+        meta && (meta.identifier || meta.title) ? meta.identifier + '|' + meta.title : title,
       copies: copies,
       book: book,
       available: available(book),

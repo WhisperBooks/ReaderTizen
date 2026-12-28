@@ -26,16 +26,47 @@
 
 import {canFeed, Feed} from './Feed';
 import {log, tidy} from './Log';
-import {ReadSound, SoundIndex} from './Mp4';
+import {Pages, ReadSound} from './Boxes';
+import {SoundIndex} from './Mp4';
 
 /** A sound's file as the book reads it: its bytes, by the reader's own calls. */
 export interface SoundFile {
-  /** Reads bytes of it. */
-  read: ReadSound;
-  /** Its size. */
-  size: number;
+  /** Its bytes, by pages: read by `source`. */
+  pages: Pages;
+  /** Reads bytes of it from the server it is read from now. */
+  source: ReadSound;
   /** Its index, once looked for (null in it = to be played by its address). */
   index?: Promise<SoundIndex | null>;
+}
+
+/** This many files are kept as they were looked at. */
+const FILES_KEPT = 4;
+/** The files looked at last, by what they are (the one used last at the end). */
+const filesKept = new Map<string, SoundFile>();
+
+/**
+ * A sound's file. One looked at before in this run is the same one again,
+ * its index with it (2 s from a panel, by the owner's log of 1.0.3) - read
+ * from where it lies now.
+ * @param key what it is: the book, its size and date, and the sound's place in it.
+ * @param size its size.
+ * @param source reads its bytes.
+ * @returns the file.
+ */
+export function soundFile(key: string, size: number, source: ReadSound): SoundFile {
+  let file = filesKept.get(key);
+  if (file) {
+    file.source = source;
+    filesKept.delete(key);
+  } else {
+    const made: SoundFile = {pages: new Pages((offset, length) => made.source(offset, length), size), source: source};
+    file = made;
+  }
+  filesKept.set(key, file);
+  if (filesKept.size > FILES_KEPT) {
+    filesKept.delete(filesKept.keys().next().value as string);
+  }
+  return file;
 }
 
 /** An index smaller than this is left to the player, bytes (half a second of a slow panel's). */
@@ -150,6 +181,21 @@ export class Sound {
   /** The state now. */
   get current(): SoundState {
     return this.state;
+  }
+
+  /** How much more the player has from where it is, s: to the file's end is as good as any (Infinity). */
+  get ahead(): number {
+    const audio = this.audio;
+    if (!audio || !this.address || audio.readyState < 1) {
+      return 0;
+    }
+    const now = Number(audio.currentTime) || 0;
+    for (let i = 0; i < audio.buffered.length; i++) {
+      if (audio.buffered.start(i) <= now + 0.1 && audio.buffered.end(i) >= now) {
+        return audio.buffered.end(i) >= audio.duration - 1 ? Infinity : audio.buffered.end(i) - now;
+      }
+    }
+    return 0;
   }
 
   /**
@@ -414,7 +460,7 @@ export class Sound {
     audio.load();
     this.setRate(rate);
     if (!file.index) {
-      file.index = SoundIndex.open(file.read, file.size, FEED_FROM).then((got) => {
+      file.index = SoundIndex.open(file.pages, FEED_FROM).then((got) => {
         if (!got.index) {
           log('sound: by its address - ' + got.why);
           if (got.why.indexOf('its index was not read') === 0) {

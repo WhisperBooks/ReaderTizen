@@ -54,6 +54,7 @@
 import {Answer, answersAt, http, jsonOf} from './Http';
 import {askBooks, askInfo, askLibraries, askPair, call, confirmPair, Info, LINK_HTTP_PORT, NEED_LINK, prove, sliceUrl,
   Target} from './Link';
+import {joinParts} from './Folders';
 import {log} from './Log';
 import {isAddress, KeptServer, load, save} from './Store';
 
@@ -140,6 +141,8 @@ export interface Book {
   size: number;
   /** When it was last changed. */
   modified: string;
+  /** The files of an audiobook of many .mp3 files, in order (Folders.ts): the rest is its first one's (not there = one file). */
+  parts?: Book[];
 }
 
 /** How a look stands. */
@@ -464,12 +467,12 @@ async function ask(server: Server): Promise<boolean> {
       continue;
     }
     const before = library.books.length;
-    library.books = list.books.map((b): Book => ({
+    library.books = joinParts(list.books.map((b): Book => ({
       server: server, library: library, path: b.path, name: b.name, title: titleOf(b.name), size: b.size,
       modified: b.modified
-    }));
+    })));
     if (!library.listed || library.books.length !== before) {
-      log('servers: "' + shownName(server) + '" lists ' + library.books.length + ' book(s) of library ' +
+      log('servers: "' + shownName(server) + '" lists ' + library.books.length + ' book(s) in ' + list.books.length + ' file(s) of library ' +
         library.id.substring(0, 8) + (library.name ? ' "' + library.name + '"' : ''));
     }
     library.revision = list.revision;

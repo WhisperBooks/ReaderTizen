@@ -93,9 +93,20 @@ does not. The Public library sends the headers: it reads either way.
   the wanted place lies, then the sound, and gives it by MediaSource, 300 s ahead.
   In Chrome over a link of 500 KB/s, a 9 hour book: 33.3 s to the first sound by its
   address, 0.6 s fed. A TV that refuses, says an error, or gives no sound in 8 s has
-  the file's address as before ("this TV is not to be fed"). TO SEE on the TV: all
-  of it - that the sound comes, the word keeps with the voice (the encoder's first
-  frame is taken off: 23 ms), other speeds, how much the player holds ("is full").
+  the file's address as before ("this TV is not to be fed").
+- FED, SEEN (1.0.3, 2026-12-28 15:24, the same book from the same panel): the first
+  sound 3.5 s after the address (13.4 before), 2.6 s at the second opening. The
+  index is 5.9 MB, at the file's END; looking at it took 2 s of them, each time -
+  since zip 04 it is kept between openings. The first piece came after 1.0 and
+  0.4 s. Sentences and paragraphs stepped: 0.05 to 0.4 s. 0.8x to 1.2x; over 13
+  minutes on into the next chapter; the player never said that it is full. His word:
+  very quick, the word in step with the voice.
+- AN AUDIOBOOK (zip 04). TO SEE on the TV: the .m4b's first sound (fed as above);
+  whether an .mp3, given by its address, starts quickly and seeks truly; HOW LONG
+  THE SILENCE between two .mp3 files is (one element: the next file is asked for
+  when the last has ended; in Chrome 0.01 s from a near server, 2 - 6 s over a link
+  slower than his panel's). If it is long: MediaSource takes audio/mpeg in Chrome, so
+  the next file could be fed ahead.
 - THE TV FETCHES FAR AHEAD, SEEN: the panel's plug pulled with some 66 s played,
   the sound went on to 461 s - some 6.5 minutes, 6 MB. Then "stalled",
   "waiting", the clock still; no error. The box came 3 s later, the place kept,
@@ -117,8 +128,8 @@ at); another app's notes say 117 x 117 without alpha did not show and the
 launcher wants a square of 512 (edivad1999/nightjar-tizen pull 26). STILL BLANK
 on Home with it (1.0.2); it starts the reader all the same. Another sideloaded
 app's tile is blank from its first opening until the TV is restarted
-(Moonfin-Client/Smart-TV issue 859). TO SEE: the icon in Apps; the tile after a
-restart, before the reader is opened. A store app has its own, uploaded.
+(Moonfin-Client/Smart-TV issue 859). SEEN (1.0.3, his word): the icon is right IN
+APPS, blank only when added to Home. Left so: a store app has its own, uploaded.
 
 ## 7. The store - later
 

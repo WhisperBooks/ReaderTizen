@@ -30,7 +30,10 @@
 // A BookManager's FIRST loading - none of its books kept yet - is told
 // apart (ui-design-1 1.6d): the library shows "Getting books from <name>".
 
+import {readFacts} from './AudioFile';
+import {Pages} from './Boxes';
 import {EpubArchive, readPackage} from './Epub';
+import {audioKey} from './Folders';
 import {bytesText} from './Http';
 import {log, tidy} from './Log';
 import {Slicer} from './Slice';
@@ -123,13 +126,48 @@ export class CallFailed extends Error {
 }
 
 /**
- * Whether a listed file is an audiobook: nothing to read, and this reader
- * does not play one by itself yet.
+ * Whether a listed file is an audiobook: sound and no words (AudioFile.ts,
+ * AudioBook.ts).
  * @param book the book as listed.
  * @returns the answer.
  */
 export function isAudiobook(book: Book): boolean {
   return AUDIOBOOK.test(book.name);
+}
+
+/**
+ * What an audiobook's place is kept by, and by what two copies of it are
+ * one book: its file's name and its folder's (Epubunum's
+ * notes/ui-audio-only.md 6) - known before the file is read.
+ * @param book the book as listed.
+ * @returns the identity.
+ */
+export function audioIdentity(book: Book): string {
+  return 'audio|' + audioKey(book.path);
+}
+
+/**
+ * What a book's file is, wherever its card is: its library, path, size and date.
+ * @param book the book.
+ * @returns the key.
+ */
+export function fileKey(book: Book): string {
+  return contentKey(libraryKey(book), book.size, book.modified);
+}
+
+/**
+ * Whether an .mp3 is one of several in its folder that were not taken for
+ * one book (Folders.ts): it goes by its own title, not by the album's.
+ * @param book the book as listed.
+ * @returns the answer.
+ */
+export function isPart(book: Book): boolean {
+  if (book.parts || !/\.mp3$/i.test(book.name)) {
+    return false;
+  }
+  const folder = book.path.substring(0, book.path.lastIndexOf('/') + 1);
+  return !!folder && book.server.books.some((b) => b !== book && b.library === book.library && /\.mp3$/i.test(b.name) &&
+    b.path.substring(0, b.path.lastIndexOf('/') + 1) === folder);
 }
 
 /** What is kept, by "<library id>@<server id> <path>" - Public's by "public <path>" (null = not read from the storage yet). */
@@ -203,7 +241,8 @@ function metaOf(o: unknown): BookMeta | null {
     return null;
   }
   const m = o as Record<string, unknown>;
-  if (typeof m.size !== 'number' || !(m.size >= 0)) {
+  if (typeof m.size !== 'number' || !(m.size >= 0) || m.problem === 'an audiobook') {
+    // (the last: kept by a version that did not read audiobooks - read now)
     return null;
   }
   const authors: string[] = [];
@@ -434,18 +473,40 @@ async function readOne(book: Book): Promise<'' | 'book' | 'server'> {
     coverType: '', coverHow: '', coverOffset: 0, coverLength: 0, coverSize: 0, coverMethod: 0
   };
   let calls = 0;
-  if (isAudiobook(book)) {
-    meta.problem = 'an audiobook';
-    all()[key] = meta;
-    dirty = true;
-    log('books: "' + tidy(book.name) + '" of "' + shownName(book.server) + '" is an audiobook - not played here yet');
-    return '';
-  }
+  // Reads the book's bytes, counted.
+  const read = (offset: number, length: number): Promise<Uint8Array> => {
+    calls++;
+    return readAt(book, offset, length);
+  };
   try {
-    const zip = await EpubArchive.open(book.size, (offset, length) => {
-      calls++;
-      return readAt(book, offset, length);
-    });
+    if (isAudiobook(book)) {
+      const facts = await readFacts(new Pages(read, book.size), book.name, book.title, false,
+        book.parts ? 'many' : isPart(book) ? 'part' : 'one');
+      meta.title = fit(facts.title);
+      meta.authors = facts.author ? [fit(facts.author)] : [];
+      meta.year = facts.year;
+      meta.genre = fit(facts.genre);
+      if (facts.cover) {
+        // (a picture lies in it as it is: Covers.ts asks for it at once)
+        meta.coverPath = 'its picture';
+        meta.coverHow = 'the audiobook\'s';
+        meta.coverOffset = facts.cover.offset;
+        meta.coverLength = facts.cover.length;
+        meta.coverSize = facts.cover.length;
+      }
+      delete still[key];
+      log('books: "' + tidy(book.name) + '" of "' + shownName(book.server) + '" is an audiobook, "' + tidy(meta.title) + '"' +
+        (book.parts ? ' of ' + book.parts.length + ' files' : '') +
+        (meta.authors.length ? ' by ' + tidy(meta.authors[0]) : '') + ' - ' + calls + ' call(s), ' +
+        (Date.now() - started) + ' ms' + (meta.coverPath ? '' : ', no cover'));
+      all()[key] = meta;
+      if (book.library) {
+        byLibrary[contentKey(libraryKey(book), meta.size, meta.modified)] = meta;
+      }
+      dirty = true;
+      return '';
+    }
+    const zip = await EpubArchive.open(book.size, read);
     const pkg = await readPackage(zip, slicer);
     meta.title = fit(pkg.title);
     meta.authors = pkg.authors.map(fit).filter((a) => !!a);
@@ -489,7 +550,7 @@ async function readOne(book: Book): Promise<'' | 'book' | 'server'> {
       return e.server ? 'server' : 'book';
     }
     const why = tidy(e instanceof Error ? e.message : String(e));
-    if (why.indexOf('not a ZIP') === 0) {
+    if (why.indexOf('not a ZIP') === 0 || why.indexOf('not whole') === 0) {
       // not whole on the server (still being copied, a failed transfer): passed over, said once - and when
       // it had been waited for already, the next wait is twice as long
       meta.problem = NOT_WHOLE;

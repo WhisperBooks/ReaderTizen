@@ -59,6 +59,8 @@ interface Row {
 
 /** What the page's menu sets, the page's to do (Page.ts opens the menu with them). */
 export interface PageRows {
+  /** It is an audiobook: no words, so none of their rows (zip 04). */
+  audio: boolean;
   /** The reading mode in use: 'Normal' or 'Bedtime' (never kept: a book opened is Normal). */
   mode: () => string;
   /** Sets the reading mode and closes every menu over the page. */
@@ -259,6 +261,12 @@ function openControls(): void {
     read('Back', 'the library', 'page Back'),
     read('Channel up / down', 'the chapter before / after', 'page Channel'),
     read('Play / Pause', 'plays / pauses'),
+    read('On an audiobook', ''),
+    read('OK', 'the menu - Pause / Play chosen: OK again', 'audio OK'),
+    read('Left / Right', '10 seconds back / on', 'audio Left'),
+    read('Up / Down', 'the chapter before / after', 'audio Up'),
+    read('Channel up / down', 'the chapter before / after', 'audio Channel'),
+    read('Back', 'the library', 'audio Back'),
     read('On a page in Bedtime', ''),
     read('Any key, a headset\'s too', 'only marks the place'),
     read('OK held', 'the menu: Reading mode, About, Exit', 'bed OK held')
@@ -404,6 +412,8 @@ function commonRows(tv: string, inLibrary: boolean): Row[] {
  */
 function openReading(page: PageRows): void {
   log('menu: Reading');
+  // (Text size and Follow reading are the words': not an audiobook's)
+  const words = ['Text size', 'Follow reading'];
   openRows('Reading', [
     {
       label: 'Speed', value: page.speed(), step: page.stepSpeed,
@@ -418,7 +428,7 @@ function openReading(page: PageRows): void {
       label: 'Follow reading', value: page.follow(), step: page.stepFollow,
       about: 'Scroll: the line read kept in place. Page turns: the page still, turned whole when the reading leaves it'
     }
-  ], '');
+  ].filter((row) => !page.audio || words.indexOf(row.label) < 0), '');
 }
 
 /**
@@ -569,7 +579,9 @@ export function openPageMenu(title: string, tv: string, page: PageRows): void {
     rows.push({label: 'Contents', more: true, run: () => openContents(page, close)});
   }
   rows.push({label: 'Reading', more: true, run: () => openReading(page)});
-  rows.push({label: 'Highlighting', more: true, run: () => openHighlighting(page)});
+  if (!page.audio) {
+    rows.push({label: 'Highlighting', more: true, run: () => openHighlighting(page)});
+  }
   log('menu: the page\'s, of "' + title + '"');
   for (const row of commonRows(tv, false)) {
     rows.push(row);
