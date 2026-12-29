@@ -236,3 +236,11 @@ Read 2026-12-29: Samsung's "Managing File Operations".
 - SEEN (1.0.9, 2026-12-29 01:22): it is written there and is there after the next install; the
   reader came up paired, 82 covers from the copy, nothing scanned. 44 kB written in 18 ms.
 - TO SEE, for the store: whether a store's update takes what is kept away as well.
+
+## 10. A stick's file system
+
+- exFAT: SEEN (his 64 GB stick, since 1.0.6). FAT32: his 32 GB one, to be seen.
+- NTFS: Samsung's e-Manual (the S90D's, a 2024 TV, p. 188; read by a search on manualslib.com
+  2026-12-29): "The TV supports the FAT, exFAT and NTFS file systems" - said of its own player;
+  an application's files: TO SEE. The same page: 1,000 files to a folder in its list, and past
+  8,000 files and folders some may not be reached.

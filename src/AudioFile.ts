@@ -43,6 +43,8 @@ export interface AudioFacts {
   genre: string;
   /** Its year (0 = not said). */
   year: number;
+  /** What it is about, as an .m4b's tags have it: the long description, else the short, else the comment; its lines and any markup kept. */
+  about: string;
   /** Its length, s (0 = not known: the player says it). */
   duration: number;
   /** Where its picture lies in the file (null = it has none that can be read there). */
@@ -167,7 +169,7 @@ function one(boxes: Box[], type: string): Box | undefined {
 export async function readFacts(file: Pages, name: string, shown: string, chapters: boolean,
     kind: 'one' | 'many' | 'part'): Promise<AudioFacts> {
   const facts: AudioFacts = {
-    title: '', own: '', author: '', narrator: '', genre: '', year: 0, duration: 0, cover: null, chapters: [], from: '', names: []
+    title: '', own: '', author: '', narrator: '', genre: '', year: 0, about: '', duration: 0, cover: null, chapters: [], from: '', names: []
   };
   const tags: Tags = {title: '', album: '', artist: '', albumArtist: '', composer: '', narrator: ''};
   if (/\.mp3$/i.test(name)) {
@@ -249,14 +251,15 @@ async function readMp4(file: Pages, facts: AudioFacts, tags: Tags, chapters: boo
  * An .m4b's tags.
  * @param file the file.
  * @param ilst their box.
- * @param facts the genre, the year and the picture go here.
+ * @param facts the genre, the year, the picture and what it is about go here.
  * @param tags the names here.
  */
 async function readTags(file: Pages, ilst: Box, facts: AudioFacts, tags: Tags): Promise<void> {
+  const abouts: Record<string, string> = {};
   for (const tag of await file.boxes(ilst.at, ilst.end)) {
     // (the (c) sign that begins most is byte A9)
     const type = tag.type.charCodeAt(0) === 0xa9 ? '@' + tag.type.substring(1) : tag.type;
-    const wanted = ['@nam', '@alb', '@ART', 'aART', '@wrt', '@nrt', '@gen', '@day', 'covr'].indexOf(type) >= 0;
+    const wanted = ['@nam', '@alb', '@ART', 'aART', '@wrt', '@nrt', '@gen', '@day', 'covr', 'ldes', 'desc', '@cmt'].indexOf(type) >= 0;
     const data = wanted ? one(await file.boxes(tag.at, tag.end, 'data'), 'data') : undefined;
     if (!data || data.end - data.at <= 8) {
       continue;
@@ -268,7 +271,12 @@ async function readTags(file: Pages, ilst: Box, facts: AudioFacts, tags: Tags): 
     if (data.end - data.at > TEXT_MOST) {
       continue;
     }
-    const text = clean(textOf(await file.bytes(data.at + 8, data.end - data.at - 8)));
+    const whole = textOf(await file.bytes(data.at + 8, data.end - data.at - 8));
+    if (type === 'ldes' || type === 'desc' || type === '@cmt') {
+      abouts[type] = whole.trim();
+      continue;
+    }
+    const text = clean(whole);
     switch (type) {
       case '@nam': tags.title = text; break;
       case '@alb': tags.album = text; break;
@@ -280,6 +288,7 @@ async function readTags(file: Pages, ilst: Box, facts: AudioFacts, tags: Tags): 
       default: facts.year = yearIn(text);
     }
   }
+  facts.about = abouts.ldes || abouts.desc || abouts['@cmt'] || '';
 }
 
 /**

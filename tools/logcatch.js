@@ -31,6 +31,9 @@ const OLD_DIR = 'logs';
 /** How many earlier logs are kept there (the oldest go). */
 const OLD_MOST = 50;
 
+/** How many of the running log's lines have come (-1 = not known: this began in the middle of it). */
+let have = -1;
+
 /**
  * Two digits.
  * @param {number} n a number below 100.
@@ -117,6 +120,17 @@ function take(request, body, size) {
   const at = /^\/reader-log\?at=(\d+)(&end=1)?$/.exec(request.url || '');
   if (!at) {
     return false;
+  }
+  // (zip 14: sent again because the answer was not heard in time - what is here already is not written twice)
+  const lines = body.toString('utf8').replace(/\n$/, '').split('\n');
+  const first = Number(at[1]);
+  const twice = first > 0 && have > first ? have - first : 0;
+  have = first === 0 || have >= 0 ? Math.max(first === 0 ? 0 : have, first + lines.length) : -1;
+  if (twice >= lines.length) {
+    return !!at[2];
+  }
+  if (twice) {
+    body = Buffer.from(lines.slice(twice).join('\n') + '\n', 'utf8');
   }
   // the reader's: the lines after those it sent before; at=0 is a new log
   if (at[1] === '0') {

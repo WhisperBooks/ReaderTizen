@@ -62,6 +62,18 @@ folder are one book, each a chapter, when their names begin with a number or
 differ only in their numbers. An audiobook and a read-along book of the same
 name both show: the audiobook has headphones on its cover.
 
+## What a book is about
+
+OK held on its cover, This book, Book details: what the book's file says of it - title, author,
+narrator, year, publisher, genre, series, length, language, ISBN - and its synopsis: OK on that, or on
+a value cut short, shows it in full. A book that cannot be read now shows what the library knows of it.
+
+## Where a book is
+
+OK held on its cover, This book, Technical details: the file's type, its size, and where it is - each
+place with whether it can be read there now, whichever library is shown. A server's books are
+known while it answers, or did since the reader started; a stick's once USB has been shown.
+
 ## The TV gone off in a book
 
 The next start opens that book at its place, paused: OK twice plays on. A book left by Back, or the
@@ -98,7 +110,7 @@ Never by itself.
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Bookmarks.ts` (the bookmarks), `Resume.ts` (the book the TV went off in), `Playing.ts` (the book's server told what is heard), `Bedtime.ts` (Bedtime's marks), `Keep.ts` (what outlasts an install, `npm run tv` only), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Bookmarks.ts` (the bookmarks), `Resume.ts` (the book the TV went off in), `Playing.ts` (the book's server told what is heard), `Details.ts` (where a book is), `Bedtime.ts` (Bedtime's marks), `Keep.ts` (what outlasts an install, `npm run tv` only), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

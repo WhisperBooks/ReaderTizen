@@ -347,10 +347,22 @@ html, body {
   white-space: pre-line;
 }
 
+/* one of a long text's pages (zip 17): room for BookInfo.ts's LINES_MOST lines, the rows at one place on every page */
+.boxtext.paged {
+  height: 704px;
+}
+
 /* a progress box: 80 % of the screen wide (ui-design-1, "Phones, tablets and TVs") */
 .box.wide {
   left: 192px;
   width: 1456px;
+}
+
+.box.wide .row .value {
+  /* (a long value leaves its row's name its room: a book's details - zip 16) */
+  max-width: 1080px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .box.wide .boxabout {

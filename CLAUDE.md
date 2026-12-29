@@ -94,7 +94,9 @@ start; Bedtime by the menu; Right held on an .mp3 book through a file's end into
 
 ## Next
 
-1. Zip 13 on the TV with a PicoPanel that knows /playing (its session builds it: not there yet).
+1. Zip 15's Technical details. A stick of FAT32, one of NTFS (Tizen.md 10).
+   Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
+   showed is not told of.
    Zip 12's: OK held, many times, with both his remotes (the plain one the TV came with; a
    Smart Remote due 2026-12-29). A night with the USB stick: the book opened again, paused
    (after an install it was: 1.0.11). Zip 10's bookmarks. A stick pulled out while a book
@@ -137,6 +139,11 @@ start; Bedtime by the menu; Right held on an .mp3 book through a file's end into
   map: Samsung TVs - WhisperBooks/ReaderTizen, link 3, built.
 - fpcBookManager and PicoPanel: the cross-origin headers, ONLY if the TV's
   log asks for them.
+- READERWEBOS (1.0.53), READERVEGA, READERTVOS: servers from bookmanagerd 82 on, link 3, answer them "no
+  library given": their Private is gone with each server updated. The owner told 2026-12-29 16:21: "Later perhaps".
+- READERWEBOS, READERVEGA, READERTVOS: This book, Technical details (zip 15; the Delphi reader's zip 861).
+- READERWEBOS and READERVEGA start slowly (his word, 16:20): the sound fed (Feed.ts, Mp4.ts) - each TV's
+  makers say it has MediaSource; not tried.
 - EPUBUNUM, notes/Link-protocol.md: POST /playing (zip 13) - the PicoPanel's session means to add it.
 - READERWEBOS and Epubunum's ui-design-1.md: the chosen cover's title and author (zip 09; he likes them);
   the bounce of a held OK (zip 12), if its remote has it.
@@ -423,4 +430,54 @@ Page.ts, Servers.ts; NEW: src/Playing.ts.
 - SEEN HERE in Chrome: bookmanagerd 0.0.82 answers 404 and is asked once; a stand-in that takes it was
   told each step, each proof good.
 
-Last number used: 13
+## Zip 14 (on top of zip 13): the log does not give up
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, src/LogSend.ts, tools/logcatch.js.
+- 2026-12-29, his 4 hours from the USB stick (1.0.13): the log stopped at 15:27:44 while the book played on
+  into a later file. LogSend.ts gave up for good at the first 4 s without an answer. Why the computer did
+  not answer is not known (text selected in PowerShell's window holds a program still: a guess).
+- Now asked again every 30 s, and what was missed goes then; logcatch.js writes no line twice.
+- SEEN HERE: the listener stopped for 40 s - the computer's file the same as the TV's log, line for line.
+
+## Zip 15 (on top of zip 14): This book, and its Technical details
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/Library.ts,
+MenuBox.ts, Shelf.ts; NEW: src/Details.ts.
+- THE OWNER 2026-12-29 20:28: "This Book -> Technical Details... It will list the filesize,
+  filetype and location"; 20:38: "Add this to Tizen as well - in a while it will have options that
+  use this". So a book's menu has This book >, a submenu, and that its one row for now.
+- The page and its words are the Delphi reader's (its zip 861; Epubunum's ui-design-3.md 5):
+  File type, File size, Location and Status - or Locations >, those that can be read now first.
+- Shelf.copiesOf looks in every library, not only the one shown.
+- HERE TWO EDITIONS ARE ONE BOOK, as on the shelf; the Delphi reader's page goes by the
+  book's identity alone.
+- NOT THERE: after a start with a server off, its books are on no shelf (the lists are not kept),
+  so none can be asked where it is. The Delphi reader keeps them. His to say.
+- SEEN HERE in Chrome: a book on two servers and a stick, one server off.
+
+## Zip 16 (on top of zip 15): This book > Book details
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/css/reader.css, src/AudioBook.ts,
+AudioFile.ts, Library.ts, MenuBox.ts; NEW: src/BookInfo.ts.
+- THE OWNER 2026-12-29 20:56: "a Book Details option to about this book that lists authour, title,
+  publication year and sysnopsis - possibly genre + anything else that's available"; 21:10: "these
+  go into Samsung Tizen as well". The rows and words are the Delphi reader's (its zips 863, 864).
+- BookInfo.ts: what the shelf knows at once, the rest read when the page opens, and kept nowhere.
+  An EPUB: its package read again (packageInfo); an .m4b: its tags (AudioFile's `about`: ldes, else
+  desc, else the comment). THE SYNOPSIS IS MADE PLAIN TEXT, never put in the page as markup; the log
+  has its length only.
+- LIMITS: an .mp3 book has no synopsis; one of many files no Length.
+- SEEN HERE in Chrome, bookmanagerd 0.0.82: EPUB 3 and EPUB 2 packages, one that says nothing, an
+  .m4b, a folder of .mp3; a synopsis of four pages, one of forty short lines; markup in it not run;
+  the details coming while a value's text is open, and after the page is left; the server off.
+- TO SEE on the TV: a real book's synopsis, how much of a page it fills.
+
+## Zip 17 (on top of zip 16): the foot of a long text's pages stands still
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, app/css/reader.css, src/MenuBox.ts.
+- THE OWNER 2026-12-29 21:30, of the Delphi reader's synopsis: "The footer keeps changine height +
+  position - make them all same layout as 1st" (its zip 866). Here the whole box changed its height.
+- With several pages the text's room is 16 lines on each (.boxtext.paged); a page holds 1200
+  characters, not 1000. SEEN HERE in Chrome: the box and Next page at one place on every page.
+
+Last number used: 17

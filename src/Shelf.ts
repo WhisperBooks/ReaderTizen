@@ -21,7 +21,7 @@
 // the other"). The title's count is of entries.
 
 import {audioIdentity, BookMeta, detailsOf, isAudiobook} from './Books';
-import {available, Book, libraryKey, shownName, sourceKey, theBooks} from './Servers';
+import {allBooks, available, Book, libraryKey, shownName, sourceKey, theBooks} from './Servers';
 
 /** One book of the shelf, however many BookManagers list it. */
 export interface Entry {
@@ -236,11 +236,11 @@ function goodDetails(book: Book): BookMeta | null {
 }
 
 /**
- * The shelf: every listed book, one entry a book, by title.
- * @returns the entries.
+ * Copies put together by the book they are of.
+ * @param books the copies.
+ * @returns each book's, in the order met.
  */
-export function theShelf(): Entry[] {
-  const books = theBooks();
+function groupsOf(books: Book[]): Book[][] {
   // each copy's group: the first copy met with one of its keys (groups joined when a copy has keys of two)
   const group: number[] = [];
   const byKey: Record<string, number> = {};
@@ -274,8 +274,27 @@ export function theShelf(): Entry[] {
     }
     found[r].push(book);
   });
-  const shelf = order.map((r): Entry => {
-    const copies = found[r].sort(better);
+  return order.map((r) => found[r]);
+}
+
+/**
+ * Every copy of a book, in every library, not only the one shown.
+ * @param entry the book.
+ * @returns them, the better first.
+ */
+export function copiesOf(entry: Entry): Book[] {
+  const group = groupsOf(allBooks()).filter((g) => g.indexOf(entry.book) >= 0)[0];
+  // (the lists made anew since the shelf was: what the shelf knew)
+  return (group || entry.copies.slice()).sort(better);
+}
+
+/**
+ * The shelf: every listed book, one entry a book, by title.
+ * @returns the entries.
+ */
+export function theShelf(): Entry[] {
+  const shelf = groupsOf(theBooks()).map((group): Entry => {
+    const copies = group.sort(better);
     const book = copies[0];
     const meta = goodDetails(book);
     const shown = detailsOf(book);

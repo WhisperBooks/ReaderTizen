@@ -429,7 +429,7 @@ export class AudioBook implements OpenBook {
           throw e;
         }
         log('audiobook: file ' + (this.parts.indexOf(part) + 1) + ' says nothing of itself - ' + errorText(e));
-        part.facts = {title: what.title, own: '', author: '', narrator: '', genre: '', year: 0, duration: 0, cover: null,
+        part.facts = {title: what.title, own: '', author: '', narrator: '', genre: '', year: 0, about: '', duration: 0, cover: null,
           chapters: [], from: '', names: []};
       }
       known.set(part.what.fileKey, part.facts);

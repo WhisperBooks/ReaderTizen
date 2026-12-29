@@ -10,7 +10,8 @@
 // addresses into the package it installs (window.readerLogTo - tools/tv.js);
 // the first that takes the log is kept. From then on every start asks the
 // kept address once; when the computer listens, the lines go to it as they
-// are added, and when it does not, nothing more is sent. `npm run pack`, the
+// are added, and when it does not, nothing more is sent. One that took them and then
+// does not is asked again every RETRY_MS (zip 14), and gets all it missed. `npm run pack`, the
 // store's package, has none: it sends nothing, ever. The log holds no secret
 // (a token is never logged, a proof is cut): it goes in the clear, on the
 // home network.
@@ -27,6 +28,8 @@ import {load, save} from './Store';
 const LOG_PORT = 8099;
 /** New lines wait this long for more before they are sent, ms. */
 const GATHER_MS = 700;
+/** A computer that had the log and did not take the next lines is asked again this often, ms. */
+const RETRY_MS = 30000;
 
 /** Where the log goes ('' = nowhere). */
 let target = '';
@@ -36,6 +39,8 @@ let live = false;
 let sent = 0;
 /** Whether a call is under way. */
 let busy = false;
+/** Since when the computer has not taken it, ms since 1970 (0 = it does). */
+let missedSince = 0;
 /** Whether a send is due. */
 let due = false;
 /** Told when the sending begins or ends (the menu's row). */
@@ -80,8 +85,9 @@ async function send(timeoutMs: number): Promise<string> {
 
 /**
  * Has the new lines sent a moment from now (more may come with them).
+ * @param waitMs how long from now.
  */
-function later(): void {
+function later(waitMs = GATHER_MS): void {
   if (!live || due) {
     return;
   }
@@ -92,15 +98,24 @@ function later(): void {
       return;
     }
     void send(4000).then((why) => {
-      if (why && why !== 'busy' && live) {
-        live = false;
-        log('log: the computer no longer takes it (' + why + ') - nothing more is sent until it is asked again');
-        if (listener) {
-          listener();
+      if (!live || why === 'busy') {
+        return;
+      }
+      if (why) {
+        // (zip 14: once was for good - a PowerShell window with text selected in it holds the listener still)
+        const first = !missedSince;
+        missedSince = missedSince || Date.now();
+        later(RETRY_MS);
+        if (first) {
+          log('log: the computer did not take it (' + why + ') - asked again every ' + RETRY_MS / 1000 + ' s');
         }
+      } else if (missedSince) {
+        const s = Math.round((Date.now() - missedSince) / 1000);
+        missedSince = 0;
+        log('log: the computer takes it again, after ' + s + ' s - nothing is missing');
       }
     });
-  }, GATHER_MS);
+  }, waitMs);
 }
 
 /**
@@ -115,6 +130,7 @@ export async function sendLogTo(text: string, keep: boolean): Promise<string> {
     return 'That is not an address: four numbers with dots between.';
   }
   live = false;
+  missedSince = 0;
   target = to;
   sent = 0;
   const why = await send(4000);
@@ -157,7 +173,7 @@ async function fromPackage(): Promise<boolean> {
  * one the log last went to - asked once, and once more a little later.
  */
 export function startLogSending(): void {
-  onLogLine(later);
+  onLogLine(() => later());
   void fromPackage().then((took) => {
     if (!took) {
       fromKept();

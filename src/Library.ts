@@ -57,6 +57,8 @@ import {allBooks, LIBRARY_NAMES, libraryKey, libraryShown, noNetwork, onServersC
 import {sayEnd} from './LogSend';
 import {dropResume, toResume} from './Resume';
 import {Entry, theShelf} from './Shelf';
+import {askInfo} from './BookInfo';
+import {detailsFor} from './Details';
 import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, closeOver, Item, KEY, Layer, make, onTop, openLayer} from './Ui';
@@ -744,7 +746,7 @@ function menu(book: Entry | null): void {
     if (book) {
       thisBook(book);
     }
-  }, tvWords);
+  }, tvWords, book ? {details: () => detailsFor(book), info: () => askInfo(book)} : null);
 }
 
 /**

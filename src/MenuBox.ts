@@ -3,7 +3,7 @@
 // THE LIBRARY'S MENU, as every reader has it (Epubunum's notes/
 // ui-design-3.md 6 and notes/reader-menu.md, "Library - in order"): Open
 // book, This book, Select library, Settings, About, Exit - a row that
-// can do nothing here is left out (This book: this reader keeps no
+// can do nothing here is left out (This book - zip 15 - holds Book details and Technical details: this reader keeps no
 // files, so it has nothing to download, remove or move). As on the other
 // TVs (ReaderVega's LibraryMenu): the Menu button gives the library's own
 // rows; OK HELD on a book gives that book's menu - its title, Open book,
@@ -29,6 +29,8 @@ import {
 } from './LibraryLook';
 import {stepTheme, themeName} from './Themes';
 import {keepScreen, stepKeepScreen} from './ScreenOn';
+import {BookInfo, InfoAsked, textPages} from './BookInfo';
+import {Details} from './Details';
 import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, Item, KEY, Layer, make, openLayer} from './Ui';
@@ -60,6 +62,14 @@ interface Row {
   step?: (by: number) => string;
   /** A value's row that another row's value can switch off: true = faint now, its steps do nothing. */
   faded?: () => boolean;
+}
+
+/** What a book's menu can show of it, each asked when it is chosen. */
+export interface BookPages {
+  /** Book details. */
+  info: () => InfoAsked;
+  /** Technical details. */
+  details: () => Details;
 }
 
 /** What the page's menu sets, the page's to do (Page.ts opens the menu with them). */
@@ -128,6 +138,10 @@ export interface PageRows {
 const ROWS_SHOWN = 11;
 /** A row's height with the gap under it, px (the CSS's .row: 60, its border 4 + 4, the gap 8). */
 const ROW_PITCH = 76;
+/** A value of Book details longer than this opens in full: its row may cut it. */
+const VALUE_LONG = 55;
+/** The characters of a page of a long text (the synopsis). */
+const TEXT_PAGE = 1200;
 
 /**
  * Opens a menu box: its title, its rows; Back closes it (what is under
@@ -138,9 +152,11 @@ const ROW_PITCH = 76;
  * @param rows its rows.
  * @param first the key (its words) of the row chosen at the start ('' = the first).
  * @param wide a wide box: its rows are sentences.
+ * @param text a text over the rows ('' = none).
+ * @param paged the text is one of several pages: its room is the same on each, so the rows stay where they are.
  * @returns the layer.
  */
-function openRows(title: string, rows: Row[], first: string, wide = false): Layer {
+function openRows(title: string, rows: Row[], first: string, wide = false, text = '', paged = false): Layer {
   const menu = new Layer('shade');
   menu.wrap = true;
   const box = make('div', wide ? 'box wide' : 'box');
@@ -221,6 +237,9 @@ function openRows(title: string, rows: Row[], first: string, wide = false): Laye
     menu.onWheel = (down: boolean) => scroll(top + (down ? 1 : -1));
   } else {
     box.appendChild(make('div', 'boxtitle', title));
+    if (text) {
+      box.appendChild(make('div', paged ? 'boxtext paged' : 'boxtext', text));
+    }
     box.appendChild(list);
   }
   // Shows the chosen row's line under the rows, and brings the chosen row into view.
@@ -679,6 +698,146 @@ export function openPageMenu(title: string, tv: string, page: PageRows): void {
 }
 
 /**
+ * This book's submenu (zip 15): what there is to do with a book besides opening it.
+ * @param title the book's title.
+ * @param pages what its pages show.
+ */
+function openThisBook(title: string, pages: BookPages): void {
+  openRows(title, [
+    {label: 'Book details...', more: true, run: () => openInfo(title, pages.info())},
+    {label: 'Technical details...', more: true, run: () => openDetails(title, pages.details())}
+  ], '');
+}
+
+/**
+ * Book details (zip 16): what is known at once, then - on the same row -
+ * what the book says of itself, when it has been read.
+ * @param title the book's title.
+ * @param asked its details.
+ */
+function openInfo(title: string, asked: InfoAsked): void {
+  let menu: Layer | null = null;
+  // Its text's box, while one is open.
+  let page: Layer | null = null;
+  // The details that came while a text's box was over the page.
+  let waiting: BookInfo | null = null;
+  // Opens a row's text in full; what came meanwhile shows when it closes.
+  const full = (label: string, text: string): void => openText(label, textPages(text, TEXT_PAGE), 0, (box) => {
+    page = box;
+    if (!box && waiting && menu) {
+      show(waiting);
+    }
+  });
+  // Draws the page, anew when it is there.
+  const show = (info: BookInfo): void => {
+    waiting = null;
+    const rows: Row[] = [];
+    // A row, when there is something to say.
+    const add = (label: string, value: string): void => {
+      if (value) {
+        rows.push({label: label, value: value, about: title,
+          run: () => value.length > VALUE_LONG ? full(label, value) : undefined});
+      }
+    };
+    add('Title', info.title);
+    add('Author', info.author);
+    add('Narrator', info.narrator);
+    add('Published', info.year);
+    add('Publisher', info.publisher);
+    add('Genre', info.genre);
+    add('Series', info.series);
+    add('Length', info.length);
+    add('Language', info.language);
+    add('ISBN', info.isbn);
+    if (info.synopsis) {
+      rows.push({label: 'Synopsis', more: true, about: title, run: () => full('Synopsis', info.synopsis)});
+    } else {
+      add('Synopsis', info.note);
+    }
+    const old = menu;
+    const at = old ? old.chosen() : null;
+    if (old) {
+      old.onClosed = null;
+      closeLayer(old);
+    }
+    const layer = openRows('Book details', rows, at ? at.key : '', true);
+    layer.onClosed = () => {
+      menu = null;
+    };
+    menu = layer;
+  };
+  show(asked.now);
+  if (asked.read) {
+    asked.read.then((info) => {
+      if (page) {
+        waiting = info;
+      } else if (menu) {
+        show(info);
+      }
+    });
+  }
+}
+
+/**
+ * A long text, a page at a time: Next page (round to the first after the
+ * last), Back.
+ * @param title its name.
+ * @param pages its pages.
+ * @param at the page shown.
+ * @param told given the box when it opens, null when the text is left.
+ */
+function openText(title: string, pages: string[], at: number, told: (box: Layer | null) => void): void {
+  let turned = false;
+  const rows: Row[] = pages.length > 1 ? [{
+    label: 'Next page', run: () => {
+      turned = true;
+      closeLayer(box);
+      openText(title, pages, (at + 1) % pages.length, told);
+    }
+  }] : [];
+  rows.push({label: 'Back', run: () => closeLayer(box)});
+  const box = openRows(title + (pages.length > 1 ? ' (' + (at + 1) + ' of ' + pages.length + ')' : ''), rows, '', true, pages[at],
+    pages.length > 1);
+  box.onClosed = () => {
+    if (!turned) {
+      told(null);
+    }
+  };
+  told(box);
+}
+
+/**
+ * Technical details: the file's type, its size, where it is. In one place, that and its state; in several, a list of them.
+ * @param title the book's title.
+ * @param details them.
+ */
+function openDetails(title: string, details: Details): void {
+  const places = details.places;
+  log('menu: Technical details of "' + title + '" - ' + details.type + ', ' + details.size + '; ' +
+    places.map((p) => p.where + ': ' + p.state).join('; '));
+  // (rows to be read: OK on them does nothing)
+  const still = (): void => undefined;
+  const rows: Row[] = [
+    {label: 'File type', value: details.type, about: title, run: still},
+    {label: 'File size', value: details.size, about: title, run: still}
+  ];
+  if (places.length === 1) {
+    rows.push({label: 'Location', value: places[0].where, about: title, run: still});
+    rows.push({label: 'Status', value: places[0].state, about: title, run: still});
+  } else {
+    rows.push({
+      label: 'Locations', value: String(places.length), more: true, about: title,
+      run: () => {
+        openRows('Locations', places.map((p, i): Row => ({
+          label: p.where, key: 'place ' + i, value: p.state, about: title, run: still
+        })), '', true);
+      }
+    });
+  }
+  openRows('Technical details', rows, '', true);
+}
+
+/**
  * Opens the library's menu - its own rows (the Menu button), or a book's
  * (OK held on it): the book's title the menu's, Open book first when it
  * can be opened now, then the library's rows.
@@ -686,8 +845,9 @@ export function openPageMenu(title: string, tv: string, page: PageRows): void {
  * @param canOpen whether that book can be opened now.
  * @param open opens that book.
  * @param tv the TV's own words for itself, for About.
+ * @param pages what that book's pages show (null = the library's own menu).
  */
-export function openMenu(book: string | null, canOpen: boolean, open: () => void, tv: string): void {
+export function openMenu(book: string | null, canOpen: boolean, open: () => void, tv: string, pages: BookPages | null): void {
   const rows: Row[] = [];
   let menu: Layer | null = null;
   log('menu: ' + (book !== null ? 'of "' + book + '"' + (canOpen ? '' : ' (unavailable)') : 'the library\'s'));
@@ -701,6 +861,10 @@ export function openMenu(book: string | null, canOpen: boolean, open: () => void
       }
     });
   }
+  if (book !== null && pages) {
+    // (one that is unavailable too: where it is, is what is asked then)
+    rows.push({label: 'This book', more: true, run: () => openThisBook(book, pages)});
+  }
   // (the library shown - zip 39: it said Private whatever was shown)
   rows.push({label: 'Select library', value: LIBRARY_NAMES[libraryShown()], more: true,
     run: openSelectLibrary});
@@ -708,5 +872,5 @@ export function openMenu(book: string | null, canOpen: boolean, open: () => void
     rows.push(row);
   }
   menu = openRows(book !== null ? book + (canOpen ? '' : ' - unavailable') : 'Menu', rows,
-    book !== null && canOpen ? 'Open book' : 'Select library');
+    book === null ? 'Select library' : canOpen ? 'Open book' : 'This book');
 }
