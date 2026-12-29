@@ -375,7 +375,7 @@ export class AudioBook implements OpenBook {
           read++;
         }
       }
-      if (read) {
+      if (read && mine === this.generation) {
         log('audiobook: ' + read + ' other file(s) read, ' + (Date.now() - started) + ' ms after it was opened - ' +
           this.whole().toFixed(0) + ' s in all');
       }

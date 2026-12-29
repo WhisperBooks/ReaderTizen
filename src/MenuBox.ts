@@ -27,6 +27,7 @@ import {
 } from './LibraryLook';
 import {stepTheme, themeName} from './Themes';
 import {keepScreen, stepKeepScreen} from './ScreenOn';
+import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, Item, KEY, Layer, make, openLayer} from './Ui';
 import {VERSION} from './Version';
@@ -404,6 +405,7 @@ function commonRows(tv: string, inLibrary: boolean): Row[] {
       label: 'Exit', run: () => {
         log('menu: Exit');
         // the computer that takes the log is told first, then the reader ends
+        keepNow();
         void sayEnd().then(exitReader);
       }
     }

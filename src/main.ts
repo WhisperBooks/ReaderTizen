@@ -6,6 +6,7 @@
 // itself while none is paired.
 
 import {startBooks} from './Books';
+import {startKeep} from './Keep';
 import {libraryOnTop, openLibrary, setTvWords} from './Library';
 import {linkPanelOnTop, openLinkPanel} from './LinkPanel';
 import {sliceTest} from './Link';
@@ -76,6 +77,8 @@ async function start(): Promise<void> {
   log('ReaderTizen ' + VERSION);
   log('started: ' + new Date().toString());
   log('engine: ' + navigator.userAgent);
+  // (before anything kept is read)
+  startKeep();
   applyTheme();
   log('theme: ' + themeName() + ' (themes revision ' + themesRevision() + ')');
   const wrong = selfTest() || sliceTest();

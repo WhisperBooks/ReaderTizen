@@ -23,7 +23,7 @@ Samsung's put in (`src/Tv.ts`).
 PicoPanel paired, a book played from it, the panel gone and back; the speeds, the
 play and channel keys, a 9 hour book 3 s after it is asked for. Audiobooks,
 four hours of one at a stretch, its files joined without a silence. The library
-USB (zip 08) not yet.
+USB: books of each kind played from a stick (zip 08).
 
 ## Putting it on a TV
 
@@ -49,6 +49,8 @@ Developer Mode, the certificate. Then:
 | Play / Pause | - | plays, pauses | the same |
 | Channel up / down | two rows | the chapter before / after | the same |
 | Back | asks whether to leave | the library | the library |
+
+The chosen cover shows the book's title and author, whatever its picture says.
 
 The first start shows the Public library. A server of your own: Menu,
 Select library, Private; choose it, and type the six digits it shows.
@@ -84,7 +86,7 @@ Never by itself.
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Keep.ts` (what outlasts an install, `npm run tv` only), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

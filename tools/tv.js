@@ -19,6 +19,7 @@
 
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -95,25 +96,28 @@ function zip(entries) {
  * The package's index.html: app/'s own - and, for `npm run tv`, where the
  * log goes, before the reader's script.
  * @param {string[]} logTo this computer's addresses, each with its port (none = the store's package).
+ * @param {string} keep the key of what is kept past an install ('' = the store's package).
  * @returns {string} the page.
  */
-function page(logTo) {
+function page(logTo, keep) {
   const html = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8');
   const parts = html.split('<script src="js/reader.js"></script>');
   if (parts.length !== 2) {
     throw new Error('app/index.html: the reader\'s script is not in it once');
   }
   return parts.join((logTo.length ? '<script>window.readerLogTo = ' + JSON.stringify(logTo.join(',')) + ';</script>\n' : '') +
+    (keep ? '<script>window.readerKeep = ' + JSON.stringify(keep) + ';</script>\n' : '') +
     '<script src="js/reader.js"></script>');
 }
 
 /**
  * The package's files.
  * @param {string[]} logTo as page() takes it.
+ * @param {string} keep as page() takes it.
  * @returns {{name: string, bytes: Buffer}[]} them.
  */
-function contents(logTo) {
-  return [{name: 'index.html', bytes: Buffer.from(page(logTo), 'utf8')}].concat(
+function contents(logTo, keep) {
+  return [{name: 'index.html', bytes: Buffer.from(page(logTo, keep), 'utf8')}].concat(
     FILES.concat(logTo.length ? ['js/reader.js.map'] : []).map((name) => (
       {name: name, bytes: fs.readFileSync(path.join(ROOT, 'app', name))})));
 }
@@ -299,6 +303,7 @@ async function main() {
   if (what !== 'pack' && what !== 'tv' && what !== 'duid') {
     fail('usage: node tools/tv.js pack [PROFILE] | tv [TV-ADDRESS] [PROFILE] | duid [TV-ADDRESS]');
   }
+  // (a key of this computer's own, for `npm run tv` alone: what the reader kept is read by it after the next install - src/Keep.ts)
   let kept = {};
   try {
     kept = JSON.parse(fs.readFileSync(KEPT, 'utf8'));
@@ -312,6 +317,7 @@ async function main() {
     fail('The TV\'s address is wanted, once:  npm run ' + what + ' -- TV-ADDRESS\n' +
       '(on the TV: Settings, All Settings, Connection, Network, Network Status, IP Settings)');
   }
+  const keep = /^[0-9a-f]{64}$/.test(kept.keep || '') ? kept.keep : crypto.randomBytes(32).toString('hex');
   const tools = sdk();
   const nowhere = 'Looked in:\n  ' + tools.looked.join('\n  ') + '\nElsewhere: set TIZEN_SDK to the SDK\'s folder.  ' +
     'notes/Toolchain.md 2.';
@@ -325,7 +331,7 @@ async function main() {
     console.log(duid ? '\nThis TV\'s DUID: ' + duid : '\nThe TV did not say its DUID: it is on its own screen, in Settings, Support, ' +
       'About This TV (or Contact Samsung), Unique Device ID.');
     fs.mkdirSync(OUT, {recursive: true});
-    fs.writeFileSync(KEPT, JSON.stringify({address: address, profile: profile}) + '\n');
+    fs.writeFileSync(KEPT, JSON.stringify({address: address, profile: profile, keep: keep}) + '\n');
     return;
   }
   const version = build();
@@ -334,7 +340,7 @@ async function main() {
   const name = 'epubunum-' + version + (what === 'tv' ? '-dev' : '');
   const bare = path.join(OUT, name + '-unsigned.wgt');
   const signed = path.join(OUT, name + '.wgt');
-  fs.writeFileSync(bare, zip(contents(logTo)));
+  fs.writeFileSync(bare, zip(contents(logTo, what === 'tv' ? keep : '')));
   console.log('packaged ' + idOf('id') + ' ' + version + ' - build/' + path.basename(bare));
 
   if (!tools.tz && !tools.tizen) {
@@ -345,7 +351,7 @@ async function main() {
       'Its name, when it is not the active one:  npm run ' + what + ' -- ' + (what === 'tv' ? address + ' ' : '') + 'PROFILE');
   }
   console.log('signed: build/' + path.basename(signed));
-  fs.writeFileSync(KEPT, JSON.stringify({address: address, profile: profile}) + '\n');
+  fs.writeFileSync(KEPT, JSON.stringify({address: address, profile: profile, keep: keep}) + '\n');
   if (what === 'pack') {
     return;
   }

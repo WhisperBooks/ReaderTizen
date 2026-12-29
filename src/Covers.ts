@@ -31,6 +31,7 @@ import {EpubArchive} from './Epub';
 import {inflate} from './Inflate';
 import {log, tidy} from './Log';
 import {Slicer} from './Slice';
+import {coverKept, keepCover} from './Keep';
 import {available, Book, libraryKey, shownName} from './Servers';
 
 /** The most a cover may be in the book. */
@@ -60,6 +61,8 @@ let queue: Book[] = [];
 let busy = false;
 /** The database: undefined = not opened yet, null = there is none here. */
 let db: IDBDatabase | null | undefined;
+/** Its opening, once begun: whoever asks meanwhile waits for the same one (zip 09). */
+let opening: Promise<IDBDatabase | null> | null = null;
 /** Who is told when a cover has come. */
 const listeners: (() => void)[] = [];
 /** How many covers were made, and taken from the kept ones, since the last word in the log. */
@@ -110,7 +113,8 @@ function openDb(): Promise<IDBDatabase | null> {
   if (db !== undefined) {
     return Promise.resolve(db);
   }
-  return new Promise<IDBDatabase | null>((resolve) => {
+  // (one opening for all: two at once, and the second was never answered - no cover came until the next start)
+  opening = opening || new Promise<IDBDatabase | null>((resolve) => {
     // Answers once, and says a refusal.
     const done = (opened: IDBDatabase | null, why: string): void => {
       if (db === undefined) {
@@ -136,6 +140,7 @@ function openDb(): Promise<IDBDatabase | null> {
       done(null, String(e));
     }
   });
+  return opening;
 }
 
 /**
@@ -319,6 +324,13 @@ async function one(book: Book): Promise<void> {
   const started = Date.now();
   try {
     let bytes = await kept(key);
+    if (!bytes) {
+      // (the copy that outlasts an install: Keep.ts)
+      bytes = await coverKept(key);
+      if (bytes) {
+        await keep(key, bytes);
+      }
+    }
     if (bytes) {
       counted.kept++;
     } else if (!available(book)) {
@@ -367,6 +379,7 @@ async function one(book: Book): Promise<void> {
         counted.ms += Date.now() - started;
       }
       await keep(key, bytes);
+      keepCover(key, bytes);
     }
     ready[key] = bytes.length ? URL.createObjectURL(blobOf(bytes, 'image/jpeg')) : '';
   } catch (e) {

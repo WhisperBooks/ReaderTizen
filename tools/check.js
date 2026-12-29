@@ -142,7 +142,8 @@ if (version.split('.')[2] !== last) {
 // 7. the package
 try {
   for (const logTo of [[], ['192.0.2.1:8099']]) {
-    const inside = tv.contents(logTo);
+    const keep = logTo.length ? 'ab'.repeat(32) : '';
+    const inside = tv.contents(logTo, keep);
     // A file of it, as text.
     const of = (name) => inside.filter((f) => f.name === name).map((f) => f.bytes.toString('utf8'))[0] || '';
     const page = of('index.html');
@@ -152,6 +153,9 @@ try {
     }
     if ((page.indexOf('readerLogTo') >= 0) !== (logTo.length > 0) || !!of('js/reader.js.map') !== (logTo.length > 0)) {
       wrong.push('the package: a log address or a source map where it must not be');
+    }
+    if ((page.indexOf('readerKeep') >= 0) !== (keep !== '')) {
+      wrong.push('the package: a key where it must not be, or none where it must');
     }
   }
 } catch (e) {

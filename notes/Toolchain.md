@@ -151,6 +151,13 @@ that installing over an app uninstalls the old one, and the second start of
 2026-12-28 had a new id and no servers. After `npm run tv` the servers are
 paired again. (A start without an install keeps the pairing: 1.0.2, his word.)
 
+SINCE ZIP 09 `npm run tv` KEEPS IT OVER AN INSTALL: the reader writes a copy to the TV's
+"documents" (Tizen.md 9), its pairings enciphered by a key that `npm run tv` makes once,
+keeps in build/tv.json (not tracked) and puts in the package. To begin anew: take
+`"keep"` out of build/tv.json, or delete that file (then the TV's address is
+given again). Another computer has another key, and begins anew too. The
+package of `npm run pack` has no key and keeps no copy.
+
 ### Looking inside, while it runs
 
 Chrome 77 or later on the computer is wanted. The TV's page in Chrome's own

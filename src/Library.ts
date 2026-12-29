@@ -56,6 +56,7 @@ import {allBooks, LIBRARY_NAMES, libraryKey, libraryShown, noNetwork, onServersC
   theLook, thePublic, theServers, theUsb, walledOff} from './Servers';
 import {sayEnd} from './LogSend';
 import {Entry, theShelf} from './Shelf';
+import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, closeOver, Item, KEY, Layer, make, onTop, openLayer} from './Ui';
 
@@ -601,6 +602,15 @@ function drawCell(cell: Cell, book: Entry): void {
     }
     cell.el.appendChild(made);
   }
+  if (picture) {
+    // (zip 09, the owner: "Some books had no title on the cover" - a picture need not say it: the chosen one does)
+    const caption = make('div', 'caption' + (isAudiobook(book.book) ? ' marked' : ''));
+    caption.appendChild(make('div', 'captiontitle', book.title));
+    if (book.author) {
+      caption.appendChild(make('div', 'captionauthor', book.author));
+    }
+    cell.el.appendChild(caption);
+  }
   if (isAudiobook(book.book)) {
     // (zip 05, the owner's "mark": it may stand beside the book with words of the same name)
     const mark = make('div', 'audiomark');
@@ -787,6 +797,7 @@ export function openLibrary(): void {
   screen.onBack = (): void => {
     log('library: Back - "Exit epubunum?"');
     const ask = openBox('Exit epubunum?', '', [{label: 'Yes', run: () => {
+      keepNow();
       void sayEnd().then(exitReader);
     }}, {label: 'No'}]);
     ask.chooseKey('No');

@@ -25,7 +25,7 @@ const DISC = /^(dis[ck]|cd|part)?[ ._-]*\d+$|^(mp3|audio)$/i;
 /** A chapter's number in front: "1984.mp3" and "2001.mp3" are books, in a folder too. */
 const LEADING = /^(\d{1,3}(?!\d)|0\d+)/;
 /** A chapter's number after the words all begin with. */
-const NUMBERED = /^(\D*[^\d\s])[ _.-]*([[(]\d+[\])]|0\d+)/;
+const NUMBERED = /^(\D*[^\d\s[(])[ _.-]*([[(]\d+[\])]|0\d+)/;
 /** A file larger than this is no chapter, bytes (over an hour at 128 kbit/s). */
 const CHAPTER_MOST = 80 * 1048576;
 

@@ -200,10 +200,27 @@ docs.tizen.org's Filesystem API for TV 5.5.
 - So a stick's books can be read by the reader's own readers and fed as a panel's are.
 - THE LIBRARY USB (zip 08; Stick.ts, Servers.ts): a folder's files with their sizes by the
   older call, `resolve(path)` then `listFiles` (deprecated since 5.0: the newer
-  `listDirectory` gives names alone). TO SEE: that this TV has it - else each book's file
-  is opened for its size, 11 to 60 ms each, and the log says so.
+  `listDirectory` gives names alone). SEEN (1.0.8, 2026-12-29): this TV has it; 322 book
+  files among 355 names in 25 folders, with their sizes, in 2.6 s; 25 books read in 2.3 s;
+  the first sound 0.5 to 2.0 s after it was asked for, .mp3 files joined, an .epub fed.
 - Where a book's sound lies inside an .epub there is no address for it: it is fed, or -
   a kind the player takes no pieces of - read whole first.
 - THE TV'S OWN USB BROWSER comes up when a new stick is put in (the owner, 2026-12-29
   00:24; not for one it has had). TO SEE: whether it comes over the reader too - which
   would then be hidden, and pause.
+
+## 9. What outlasts an install
+
+Read 2026-12-29: Samsung's "Managing File Operations".
+
+- What is in the virtual root "documents" is kept when the application is uninstalled; "wgt-private"
+  is taken away with it. (An install over the reader is an uninstall: Toolchain.md.) The page's
+  localStorage and IndexedDB go: SEEN, a new id in each install's log.
+- The privileges are filesystem.read and filesystem.write - in config.xml since zip 06.
+- "documents" is INTERNAL, MOUNTED on the owner's TV (seen 2026-12-28).
+- WHAT IS WRITTEN (zip 09, Keep.ts; `npm run tv`'s package alone): documents/epubunum-dev/
+  state-0.json and state-1.json in turn, and covers/. Other applications may read
+  "documents": the pairings are enciphered.
+- TO SEE: that `openFile(path, "w", true)` makes the folders and writes there; that it is
+  there after the next install; how long a write takes (the log's "keep:" lines).
+- TO SEE, for the store: whether a store's update takes what is kept away as well.

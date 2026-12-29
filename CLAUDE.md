@@ -70,7 +70,7 @@ window.tizen and window.webapis given by an init script, getIp 127.0.0.9
 server gone: killed, then the <audio> element's currentTime set past what
 the player had. Cards swapped: the two library folders renamed.
 
-## Where it stands (2026-12-28)
+## Where it stands (2026-12-29)
 
 1.0.1 RAN ON HIS TV (UE24F6000, Tizen 8.0, Chromium 108; notes/Tizen.md's SEEN):
 the Public library read, a PicoPanel of 117 paired and a book played from it,
@@ -79,16 +79,24 @@ the panel's plug pulled and Carry on. His Mac mini's and Pi 5's bookmanagerd are
 ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 (Tizen.md 5). 1.0.4 RAN TOO: four hours of an audiobook, until the TV put itself off.
 1.0.6 RAN TOO: the files joined, the sleep, the mark, the stick read.
+1.0.8 RAN TOO: the library USB, 25 books, each kind played - an .m4b from the stick
+"without issues" (his word, 2026-12-29 00:58).
 
 ## Next
 
-1. Zip 08 on the TV: the library USB; and 07's: Right held through a long chapter of an
+1. Zip 09 on the TV: installed twice - the second start still paired, no scan of Public
+   (Tizen.md 9). Still to be told of: a stick pulled out while a book plays, one put in while
+   the reader is open; 07's: Right held through a long chapter of an
    .mp3 book, on into the next.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
 ## Open, the owner's
 
+- THE READ-ALONG BOOKS' ADVANCED FEATURES ON AUDIOBOOKS (the owner, 2026-12-29 00:44:
+  "Reading mode (Bedtime) etc [...] this does, however, need some thought"): Bedtime and Recall
+  are there since zip 04 (Reading, Reading mode; SEEN in Chrome, not told of on the TV).
+  What else is wanted is his to say; nothing is built.
 - The application's id, epubunumtv.reader, until Seller Office gives its own.
 - Channel up / down as rows and chapters: mine (a Samsung remote has the key
   and an LG's sent the same).
@@ -115,6 +123,7 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
   map: Samsung TVs - WhisperBooks/ReaderTizen, link 3, built.
 - fpcBookManager and PicoPanel: the cross-origin headers, ONLY if the TV's
   log asks for them.
+- READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
 
 ## Zip 01 (on top of the empty repository): the reader
 
@@ -313,4 +322,28 @@ MenuBox.ts, Page.ts, Servers.ts, Sound.ts, Tv.ts; NEW: src/Stick.ts.
   tests of 02, 04 and 05.
 - NOT KNOWN UNTIL THE TV: Tizen.md 8.
 
-Last number used: 8
+## Zip 09 (on top of zip 08): what is kept outlasts an install; titles on covers
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/css/reader.css,
+notes/Tizen.md, notes/Toolchain.md, src/AudioBook.ts, Covers.ts, Folders.ts, Library.ts,
+MenuBox.ts, Tv.ts, main.ts, tools/check.js, tools/tv.js; NEW: src/Keep.ts.
+- THE OWNER 2026-12-29 00:40: "Can we save state between installs?" - he scanned Public and
+  paired after every one. Keep.ts: all of the page's storage and the small covers, copied to
+  the TV's "documents". ONLY IN `npm run tv`'S PACKAGE: the key that enciphers the pairings
+  is made by tools/tv.js, is in build/tv.json, and is never logged. check.js looks that the
+  store's package has none.
+- "Some books had no title on the cover": the chosen cover, when it is a picture, has its title and
+  author at its foot. On every such cover: that a picture lacks a title cannot be told.
+  Owed to the other readers if he likes it.
+- 1.0.8's log: "Clown Town [01]" to "[21]" was two books, 9 files and 12 - the opening
+  bracket was taken into the name for 01 to 09 (Folders.ts NUMBERED).
+- NO COVERS UNTIL THE NEXT START, now and then (found here, 4 runs in 12; not seen on the TV): two
+  askers opened the covers' database at once and the second was never answered. One opening
+  for all (Covers.ts openDb). OWED TO READERWEBOS: the code came from it.
+- 1.0.8's log: "other file(s) read" was said of a book already shut (AudioBook.ts).
+- SEEN HERE, against a stand-in for "documents" in Chrome: a new, empty reader with the
+  copy there is paired, with its places and covers; the token not in the file; the newest
+  file cut short - the other is taken; another key, or none - it begins anew.
+- NOT KNOWN UNTIL THE TV: Tizen.md 9.
+
+Last number used: 9

@@ -12,7 +12,8 @@
 //   (exitReader).
 //
 // - A USB STICK in it (zip 06): its folders listed, its files read. NOTHING IS
-//   WRITTEN: every file is opened with "r".
+//   WRITTEN on it: every file is opened with "r";
+// - FILES OF THE READER'S OWN in the TV's "documents" (Keep.ts).
 //
 // The two objects are Samsung's: `tizen` (a packaged app always has it) and
 // `webapis` (from the script index.html loads, $WEBAPIS/webapis/webapis.js).
@@ -41,7 +42,7 @@ interface TizenApi {
     listDirectory(path: string, done: (names: string[]) => void, failed: (error: unknown) => void): void;
     isDirectory(path: string): boolean;
     resolve(path: string, done: (folder: OldFolder) => void, failed: (error: unknown) => void, mode: string): void;
-    openFile(path: string, mode: string): FileHandle;
+    openFile(path: string, mode: string, makeFolders?: boolean): FileHandle;
     toURI(path: string): string;
   };
 }
@@ -88,6 +89,12 @@ interface FileHandle {
   seekNonBlocking(offset: number, done: (at: number) => void, failed: (error: unknown) => void, whence: string): void;
   /** Reads on from there. */
   readDataNonBlocking(done: (bytes: Uint8Array) => void, failed: (error: unknown) => void, size: number): void;
+  /** All of it as text, at once. */
+  readString(): string;
+  /** Writes a text. */
+  writeString(text: string): void;
+  /** Writes bytes. */
+  writeData(bytes: Uint8Array): void;
   /** Closes it. */
   close(): void;
 }
@@ -460,4 +467,100 @@ export async function openStickFile(path: string): Promise<StickFile> {
       });
     }
   };
+}
+
+/**
+ * Whether the reader can have files of its own in the TV's "documents".
+ * @returns the answer.
+ */
+export function canKeepFiles(): boolean {
+  const f = files();
+  return !!f && typeof f.openFile === 'function';
+}
+
+/**
+ * Does something with one of the reader's own files, and closes it.
+ * @param path its path.
+ * @param mode "r" or "w" (made anew, its folders too).
+ * @param what does it.
+ * @returns what that gave; fails in the TV's words.
+ */
+function withOwn<T>(path: string, mode: 'r' | 'w', what: (handle: FileHandle) => T): T {
+  const f = files();
+  if (!f) {
+    throw new Error('no files here');
+  }
+  let handle: FileHandle | null = null;
+  try {
+    handle = f.openFile(path, mode, mode === 'w');
+    return what(handle);
+  } catch (e) {
+    throw new Error(wordsOf(e));
+  } finally {
+    if (handle) {
+      try {
+        handle.close();
+      } catch (e) {
+        log('tv: a file of its own not closed - ' + wordsOf(e));
+      }
+    }
+  }
+}
+
+/**
+ * One of the reader's own files, as text.
+ * @param path its path.
+ * @returns the text; fails when it is not there.
+ */
+export function readOwnText(path: string): string {
+  return withOwn(path, 'r', (h) => String(h.readString()));
+}
+
+/**
+ * Writes one of the reader's own files.
+ * @param path its path.
+ * @param text what it holds from now on.
+ */
+export function writeOwnText(path: string, text: string): void {
+  withOwn(path, 'w', (h) => h.writeString(text));
+}
+
+/**
+ * One of the reader's own files, as bytes.
+ * @param path its path.
+ * @returns the bytes, or null when it is not there.
+ */
+export async function readOwnBytes(path: string): Promise<Uint8Array | null> {
+  let file: StickFile;
+  try {
+    file = await openStickFile(path);
+  } catch (e) {
+    return null;
+  }
+  try {
+    return file.size ? await file.read(0, file.size) : null;
+  } catch (e) {
+    return null;
+  } finally {
+    file.close();
+  }
+}
+
+/** A refusal to write bytes was said. */
+let bytesRefused = false;
+
+/**
+ * Writes one of the reader's own files (a refusal is the log's, once).
+ * @param path its path.
+ * @param bytes what it holds from now on.
+ */
+export function writeOwnBytes(path: string, bytes: Uint8Array): void {
+  try {
+    withOwn(path, 'w', (h) => h.writeData(bytes));
+  } catch (e) {
+    if (!bytesRefused) {
+      bytesRefused = true;
+      log('tv: a file of its own not written - ' + tidy(String(e && (e as Error).message || e)));
+    }
+  }
 }
