@@ -39,7 +39,10 @@ config.xml asks for Tizen 5.5.
 | `privilege/productinfo` | The model, for the log and About |
 | `background-support="disable"` | Left for another app, the reader stops: it pauses, and stays paused |
 
-All four privileges are PUBLIC ones: no partner certificate. The version is
+| `privilege/filesystem.read`, `filesystem.write`, `externalstorage` | A USB stick (8). Zip 06, to look at one; `write` is there because Samsung's page wants it for hearing that a stick comes - nothing is written |
+
+All seven privileges are PUBLIC ones (the last three: tizen.org/privilege, read
+2026-12-28): no partner certificate. The version is
 three numbers, 0 - 255, 0 - 255, 0 - 65535.
 
 ## 3. The remote
@@ -166,3 +169,17 @@ Screensaver; AppCommon, Network and ProductInfo APIs; Networking and
 Connectivity Q&A; Playback Using Audio Elements; App Icons and Screenshots.
 The cross-origin rule, third parties: Artic0din/Auger-Tizen issue 6 (none
 asked), nicklongmore86/jellypass pull 107 and others (headers given).
+
+## 8. A USB stick in the TV
+
+Read 2026-12-28: Samsung's "Handling USB Storages" and "Filesystem API";
+docs.tizen.org's Filesystem API for TV 5.5.
+
+- `tizen.filesystem.listStorages`: a stick is EXTERNAL, "removable_..."; its paths
+  begin with that label. `listDirectory`, `isDirectory`, `openFile(path, "r")` with
+  seek and read, `toURI`. `addStorageStateChangeListener` says when one comes or goes.
+- externalstorage is a "privacy" privilege: the user may be asked (`tizen.ppm`).
+- THE FORMAT: a Samsung manual for a newer set says FAT, exFAT and NTFS; an older support
+  page says exFAT only for QLED and SUHD sets. The owner's stick is 64 GB, exFAT.
+- TO SEE (zip 06's "usb:" lines in the log): whether the stick is there and may be
+  read; how fast; whether the player and a page's own call take a file's address.

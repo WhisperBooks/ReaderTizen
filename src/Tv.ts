@@ -11,6 +11,9 @@
 //   address, and "Look on this network" starts from it; leaving the reader
 //   (exitReader).
 //
+// - A USB STICK in it (zip 06): its folders listed, its files read. NOTHING IS
+//   WRITTEN: every file is opened with "r".
+//
 // The two objects are Samsung's: `tizen` (a packaged app always has it) and
 // `webapis` (from the script index.html loads, $WEBAPIS/webapis/webapis.js).
 // A TV that has not something, or refuses it, is a line in the log.
@@ -26,7 +29,56 @@ interface TizenApi {
   application?: {getCurrentApplication(): {exit(): void}};
   /** What the platform is. */
   systeminfo?: {getCapability(key: string): unknown};
+  /** What the user lets the application do (a TV may not have it). */
+  ppm?: {
+    checkPermission(privilege: string): string;
+    requestPermission(privilege: string, done: (result: string) => void, failed: (error: unknown) => void): void;
+  };
+  /** The storages and their files. */
+  filesystem?: {
+    listStorages(done: (storages: Storage[]) => void, failed: (error: unknown) => void): void;
+    addStorageStateChangeListener(done: (storage: Storage) => void, failed: (error: unknown) => void): number;
+    listDirectory(path: string, done: (names: string[]) => void, failed: (error: unknown) => void): void;
+    isDirectory(path: string): boolean;
+    openFile(path: string, mode: string): FileHandle;
+    toURI(path: string): string;
+  };
 }
+
+/** A storage, as the TV has it. */
+interface Storage {
+  /** Its name, which its paths begin with ("removable_sda1"). */
+  label: string;
+  /** INTERNAL or EXTERNAL. */
+  type: string;
+  /** MOUNTED, REMOVED, UNMOUNTABLE. */
+  state: string;
+}
+
+/** An open file, as the TV has it. */
+interface FileHandle {
+  /** Goes to a place; the place it then is at. */
+  seekNonBlocking(offset: number, done: (at: number) => void, failed: (error: unknown) => void, whence: string): void;
+  /** Reads on from there. */
+  readDataNonBlocking(done: (bytes: Uint8Array) => void, failed: (error: unknown) => void, size: number): void;
+  /** Closes it. */
+  close(): void;
+}
+
+/** A stick's file, open to be read. */
+export interface StickFile {
+  /** Its size. */
+  size: number;
+  /** Reads bytes of it. */
+  read(offset: number, length: number): Promise<Uint8Array>;
+  /** Closes it. */
+  close(): void;
+}
+
+/** The TV has this long to answer about its files (the user, too, when asked), ms. */
+const ANSWER_MS = 60000;
+/** The permission a stick may want of the user. */
+const STICK_PRIVILEGE = 'http://tizen.org/privilege/externalstorage';
 
 /** The part of `webapis` used here. */
 interface WebApis {
@@ -206,4 +258,155 @@ export function holdScreen(want: boolean): void {
   } catch (e) {
     log('screen: the TV\'s screen saver not ' + what + ' - ' + wordsOf(e));
   }
+}
+
+/**
+ * The TV's files.
+ * @returns their object, or null (a browser).
+ */
+function files(): NonNullable<TizenApi['filesystem']> | null {
+  const t = api('tizen') as TizenApi | null;
+  return (t && t.filesystem) || null;
+}
+
+/**
+ * Something the TV answers later.
+ * @param ask asks it.
+ * @returns what it answered; fails with an Error in the TV's words.
+ */
+function later<T>(ask: (done: (value: T) => void, failed: (error: unknown) => void) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    // Fails, in words.
+    const failed = (e: unknown): void => {
+      window.clearTimeout(timer);
+      reject(new Error(wordsOf(e)));
+    };
+    const timer = window.setTimeout(() => reject(new Error('the TV gave no answer in ' + ANSWER_MS / 1000 + ' s')), ANSWER_MS);
+    try {
+      ask((value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      }, failed);
+    } catch (e) {
+      failed(e);
+    }
+  });
+}
+
+/**
+ * Whether the user lets the reader at a stick: asked for when the TV says that it is to be.
+ * @returns the TV's words ('' = this TV asks nobody).
+ */
+export async function askForSticks(): Promise<string> {
+  const t = api('tizen') as TizenApi | null;
+  const ppm = t && t.ppm;
+  if (!ppm) {
+    return '';
+  }
+  const now = String(ppm.checkPermission(STICK_PRIVILEGE));
+  return now !== 'PPM_ASK' ? now :
+    'asked: ' + await later<string>((done, failed) => ppm.requestPermission(STICK_PRIVILEGE, done, failed));
+}
+
+/**
+ * The storages the TV has now.
+ * @returns them ([] in a browser); fails when it does not say.
+ */
+export async function storages(): Promise<{label: string; stick: boolean; state: string}[]> {
+  const f = files();
+  const all = f ? await later<Storage[]>((done, failed) => f.listStorages(done, failed)) : [];
+  return Array.from(all).map((s) => ({label: tidy(s.label), stick: String(s.type) === 'EXTERNAL', state: tidy(s.state)}));
+}
+
+/**
+ * Tells when a storage comes or goes.
+ * @param told told its label and its state.
+ */
+export function onStorage(told: (label: string, state: string) => void): void {
+  const f = files();
+  if (!f) {
+    return;
+  }
+  try {
+    f.addStorageStateChangeListener((s) => told(tidy(s.label), tidy(s.state)), (e) => log('usb: ' + wordsOf(e)));
+  } catch (e) {
+    log('usb: this TV does not tell when a stick comes - ' + wordsOf(e));
+  }
+}
+
+/**
+ * The names in a stick's folder.
+ * @param path the folder ("removable_sda1/Books").
+ * @returns them; fails when it cannot be listed.
+ */
+export async function namesIn(path: string): Promise<string[]> {
+  const f = files();
+  return f ? Array.from(await later<string[]>((done, failed) => f.listDirectory(path, done, failed))).map(String) : [];
+}
+
+/**
+ * Whether a path of a stick's is a folder.
+ * @param path the path.
+ * @returns the answer (false also when the TV cannot say).
+ */
+export function isFolder(path: string): boolean {
+  const f = files();
+  try {
+    return !!f && f.isDirectory(path);
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * A stick's file as an address of this TV's own.
+ * @param path the path.
+ * @returns it ('' = none given).
+ */
+export function addressOf(path: string): string {
+  const f = files();
+  return f ? String(f.toURI(path) || '') : '';
+}
+
+/**
+ * Opens a stick's file to be read, and nothing else.
+ * @param path the path.
+ * @returns it; fails in the TV's words.
+ */
+export async function openStickFile(path: string): Promise<StickFile> {
+  const f = files();
+  if (!f) {
+    throw new Error('no files here');
+  }
+  let handle: FileHandle;
+  try {
+    handle = f.openFile(path, 'r');
+  } catch (e) {
+    throw new Error(wordsOf(e));
+  }
+  const size = await later<number>((done, failed) => handle.seekNonBlocking(0, done, failed, 'END'));
+  // (one place in the file at a time: each read waits for the one before)
+  let turn: Promise<unknown> = Promise.resolve();
+  return {
+    size: Number(size),
+    read: (offset, length) => {
+      const mine = turn.then(async () => {
+        await later<number>((done, failed) => handle.seekNonBlocking(offset, done, failed, 'BEGIN'));
+        const b = await later<Uint8Array>((done, failed) => handle.readDataNonBlocking(done, failed, length));
+        if (b.length !== length) {
+          throw new Error('it gave ' + b.length + ' bytes for ' + length);
+        }
+        return b;
+      });
+      turn = mine.catch(() => undefined);
+      return mine;
+    },
+    close: () => {
+      try {
+        handle.close();
+      } catch (e) {
+        log('usb: close - ' + wordsOf(e));
+      }
+    }
+  };
 }

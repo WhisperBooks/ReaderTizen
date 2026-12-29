@@ -81,7 +81,8 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 
 ## Next
 
-1. Zip 05 on the TV: Tizen.md 5's TO SEE - whether it takes an .mp3 fed.
+1. Zip 05 on the TV: Tizen.md 5's TO SEE - whether it takes an .mp3 fed. Zip 06: 8's;
+   src/UsbLook.ts is taken out when it has answered.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
@@ -92,10 +93,9 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
   and an LG's sent the same).
 - AUDIOBOOKS: the 10 s and the chapters on the arrows are Epubunum's
   ui-audio-only.md's. The mark on the cover (zip 05, his "mark"): headphones, bottom right.
-- BOOKS FROM A USB STICK IN THE TV (21:44: "can this be used for storage?"): by
-  Samsung's "Handling USB Storages" and Filesystem API an app can list and read
-  one; whether the externalstorage privilege is for everyone is not looked up. Not
-  begun: his to say.
+- BOOKS FROM A USB STICK IN THE TV (21:44: "can this be used for storage?"): zip 06
+  looks at one; then his to say whether and how (its own library beside Public and
+  Private?).
 - Carry on takes a copy of the same identifier and title only: another
   EDITION of the book has another place.
 
@@ -265,4 +265,17 @@ Library.ts, Mp4.ts, Page.ts, Sound.ts, Ui.ts; NEW: src/Mp3.ts.
   audio/mpeg; a mono file before a stereo one; the slow link; the tests of 01 - 04.
 - NOT KNOWN UNTIL THE TV: Tizen.md 5.
 
-Last number used: 5
+## Zip 06 (on top of zip 05): a look at a USB stick
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/Tv.ts,
+src/main.ts; NEW: src/UsbLook.ts.
+- THE OWNER 2026-12-28 22:54: "We can try the 64G stick - it's got a few books on it".
+- 15 s after the start, and when a stick is put in: the stick's books counted, one of
+  each kind opened and timed, the player and a call tried on its address. In the log
+  alone: nothing on the screen, nothing written on the stick.
+- Tv.ts has the calls (openStickFile and its like), to be kept if the books are.
+- SEEN HERE: against a stand-in for the TV's files, in Chrome: a stick there, one put in
+  later, leave refused, a broken file.
+- NOT KNOWN UNTIL THE TV: Tizen.md 8.
+
+Last number used: 6
