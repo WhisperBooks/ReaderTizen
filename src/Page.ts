@@ -72,6 +72,8 @@ import {AudioBook, AudioPart} from './AudioBook';
 import {AudioScreen, timeText} from './AudioScreen';
 import {beginBedtime, marksOf, press} from './Bedtime';
 import {Book, BookState, OpenBook} from './Book';
+import {noteLeft, noteOpen} from './Resume';
+import {addBookmark, Bookmark, bookmarksOf, removeBookmark} from './Bookmarks';
 import {audioIdentity, fileKey, isAudiobook, isPart, readAt} from './Books';
 import {coverOf} from './Covers';
 import {startScreenOn} from './ScreenOn';
@@ -155,6 +157,14 @@ let session = '';
 let begun = false;
 /** What the box over the page says now ('' = no box). */
 let waitWords = '';
+/** Where the book was before a bookmark was gone to, and of which book (null = none was). */
+let cameFrom: {identity: string; mark: Bookmark} | null = null;
+/** Words said at the top left for a moment ('' = none), and what takes them away. */
+let said = '';
+/** Its timer. */
+let saidTimer = 0;
+/** They stay this long, ms. */
+const SAID_MS = 4000;
 /** Bedtime is on (never kept: a book opened is Normal). */
 let bedtime = false;
 /** OK is down in Bedtime: where the reading was when it came down (null = it is not, or its hold was the menu). */
@@ -637,7 +647,66 @@ function whenWords(at: number): string {
  */
 function showMode(): void {
   const last = bedtime ? marksOf(book.identityNow)[0] : null;
-  modeEl.textContent = !bedtime ? '' : 'Bedtime' + (last ? ' - marked ' + whenWords(last.at) : '');
+  modeEl.textContent = said ? said : !bedtime ? '' : 'Bedtime' + (last ? ' - marked ' + whenWords(last.at) : '');
+}
+
+/**
+ * Says something at the top left for a moment.
+ * @param words the words.
+ */
+function say(words: string): void {
+  said = words;
+  window.clearTimeout(saidTimer);
+  saidTimer = window.setTimeout(() => {
+    said = '';
+    showMode();
+  }, SAID_MS);
+  showMode();
+}
+
+/**
+ * A place of the open book as a bookmark.
+ * @param at the place, in the chapter that is open.
+ * @returns the bookmark, made now.
+ */
+function placeMark(at: {chapter: number; id: string}): Bookmark {
+  const s = book.current;
+  const mark: Bookmark = {chapter: at.chapter, id: at.id, order: 0, at: Date.now(), where: s.chapterTitle, words: ''};
+  if (s.audio) {
+    // (an audiobook's chapters are long: the time in it too - ui-audio-only.md 5)
+    mark.where = (s.chapterTitle ? s.chapterTitle + ', ' : '') + timeText(s.audio.within);
+    const place = at.id.split(':');
+    mark.order = Number(place[0]) * 1000000 + Number(place[1]) || 0;
+    return mark;
+  }
+  // the block it is in, and the words from there on
+  for (let b = 0; b < s.blocks.length; b++) {
+    const segments = s.blocks[b].segments;
+    // (lit, the sentence's first words, not those of the word being read)
+    const ids = at.id === s.litId && s.litUnit ? s.litUnit.split(' ') : [at.id];
+    const from = segments.findIndex((g) => g.ids.some((id) => ids.indexOf(id) >= 0));
+    if (from >= 0) {
+      const here = segments.findIndex((g) => g.ids.indexOf(at.id) >= 0);
+      mark.order = b * 10000 + Math.max(from, here);
+      mark.words = segments.slice(from).map((g) => g.text).join('').replace(/\s+/g, ' ').trim().substring(0, 120);
+      break;
+    }
+  }
+  return mark;
+}
+
+/**
+ * Goes to a bookmark and plays.
+ * @param to the bookmark.
+ * @param what it is, for the log.
+ */
+function goToMark(to: Bookmark, what: string): void {
+  closeOver(layer);
+  void book.goTo({title: what, level: 0, chapter: to.chapter, fragment: to.id}).then(() => {
+    if (isOpen && !book.current.playing && !book.current.busy) {
+      book.togglePlay();
+    }
+  });
 }
 
 /**
@@ -651,9 +720,7 @@ function mark(by: string, place?: {chapter: number; id: string; clip: number}): 
   if (!isOpen || s.busy || s.problem || !book.identityNow) {
     return;
   }
-  // (an audiobook's chapters are long: the time in it too - ui-audio-only.md 5)
-  const where = s.audio ? (s.chapterTitle ? s.chapterTitle + ', ' : '') + timeText(s.audio.within) : s.chapterTitle;
-  press(book.identityNow, {chapter: at.chapter, id: at.id, at: Date.now(), where: where}, by, at.clip);
+  press(book.identityNow, placeMark(at), by, at.clip);
   showMode();
 }
 
@@ -687,28 +754,66 @@ function setMode(mode: string): void {
  */
 function recall(index: number): void {
   const found = marksOf(book.identityNow)[index];
-  closeOver(layer);
   if (!found) {
+    closeOver(layer);
     return;
   }
-  void book.goTo({title: 'the bookmark of ' + whenWords(found.at), level: 0, chapter: found.chapter,
-    fragment: found.id}).then(() => {
-    if (isOpen && !book.current.playing && !book.current.busy) {
-      book.togglePlay();
-    }
-  });
+  goToMark({chapter: found.chapter, id: found.id, order: 0, at: found.at, where: '', words: ''},
+    'the bookmark of ' + whenWords(found.at));
 }
 
 /**
  * Opens the page's menu (in Bedtime: its three rows).
  */
 function menu(): void {
+  const identity = book.identityNow;
+  // (where the menu was opened: the book plays on under it)
+  const s = book.current;
+  const here = identity && !s.busy && !s.problem ? placeMark(book.placeNow()) : null;
   openPageMenu(book.current.title, tvWords, {
     audio: !!book.current.audio,
     mode: () => bedtime ? 'Bedtime' : 'Normal',
     setMode: setMode,
     marks: () => marksOf(book.identityNow).map((m) => ({when: whenWords(m.at), where: m.where})),
     recall: recall,
+    keepMark: (index: number) => {
+      const m = marksOf(identity)[index];
+      closeOver(layer);
+      if (m) {
+        say(addBookmark(identity, {chapter: m.chapter, id: m.id, order: m.order || 0, at: m.at, where: m.where, words: m.words || ''}));
+      }
+    },
+    addBookmark: () => {
+      closeOver(layer);
+      say(here ? addBookmark(identity, here) : 'No bookmark: the book is not here yet');
+    },
+    bookmarks: () => bookmarksOf(identity).map((m) => ({
+      label: m.words || m.where || 'Chapter ' + (m.chapter + 1), value: m.words ? m.where : '', about: 'Made ' + whenWords(m.at) + '.'
+    })),
+    goToBookmark: (index: number) => {
+      const to = bookmarksOf(identity)[index];
+      if (to) {
+        // (from bookmark to bookmark: the way back stays the one to where the reading was)
+        if (here && (!cameFrom || cameFrom.identity !== identity)) {
+          cameFrom = {identity: identity, mark: here};
+        }
+        goToMark(to, 'a bookmark');
+      }
+    },
+    removeBookmark: (index: number) => {
+      const gone = bookmarksOf(identity)[index];
+      if (gone) {
+        removeBookmark(identity, gone);
+      }
+    },
+    cameFrom: () => cameFrom && cameFrom.identity === identity ? cameFrom.mark.where || 'Chapter ' + (cameFrom.mark.chapter + 1) : '',
+    goBack: () => {
+      const back = cameFrom;
+      cameFrom = null;
+      if (back) {
+        goToMark(back.mark, 'where it was before a bookmark');
+      }
+    },
     playing: () => book.current.playing,
     togglePlay: playPause,
     contents: () => book.current.contents,
@@ -763,8 +868,9 @@ function playPause(): void {
  * Opens a copy of the open book, at its kept place; it plays by itself.
  * @param from the copy.
  * @param title the book's title.
+ * @param paused it does not.
  */
-function readFrom(from: Copy, title: string): void {
+function readFrom(from: Copy, title: string, paused = false): void {
   copy = from;
   session = from.server.session;
   begun = false;
@@ -780,7 +886,7 @@ function readFrom(from: Copy, title: string): void {
     const identity = audioIdentity(from);
     book = audioBook;
     wordsBook.noteOpened(identity);
-    void audioBook.open({identity: identity, title: title, author: opened ? opened.author : '', alone: isPart(from),
+    void audioBook.open({identity: identity, title: title, author: opened ? opened.author : '', alone: isPart(from), paused: paused,
       parts: (from.parts || [from]).map((part): AudioPart => ({
         name: part.name, size: part.size, fileKey: fileKey(part), readAt: (offset, length) => readAt(part, offset, length),
         address: () => sliceOf(part, 0, part.size, /\.mp3$/i.test(part.name) ? 'audio/mpeg' : 'audio/mp4')
@@ -788,6 +894,7 @@ function readFrom(from: Copy, title: string): void {
     return;
   }
   book = wordsBook;
+  wordsBook.autoplay = !paused;
   void wordsBook.open(title, from.size, read, slice, fileKey(from));
 }
 
@@ -993,6 +1100,7 @@ function close(): void {
   }
   const s = book.current;
   log('page: closed - "' + s.title + '" at ' + Math.floor(s.progress * 100) + '%');
+  noteLeft();
   isOpen = false;
   copy = null;
   opened = null;
@@ -1021,8 +1129,9 @@ export function pageOpen(): boolean {
  * Opens a book on its page, at its kept place.
  * @param entry the book (the copy it shows is read).
  * @param closed told when the page has closed (the library's to show itself).
+ * @param paused opened by itself at the start (Resume.ts): it does not play until asked.
  */
-export function openBook(entry: Entry, closed: () => void): void {
+export function openBook(entry: Entry, closed: () => void, paused = false): void {
   if (isOpen) {
     return;
   }
@@ -1038,7 +1147,8 @@ export function openBook(entry: Entry, closed: () => void): void {
   footMiddle.textContent = '';
   fillEl.style.width = '0';
   openLayer(layer);
-  readFrom(from, entry.title);
+  noteOpen(entry.identity, paused);
+  readFrom(from, entry.title, paused);
 }
 
 /** Whether "when each book was last opened" has been read (the library may ask before startPage). */

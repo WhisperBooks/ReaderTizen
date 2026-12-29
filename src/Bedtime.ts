@@ -31,6 +31,10 @@ export interface Mark {
   at: number;
   /** The chapter's name then, for Recall's list ('' = none known). */
   where: string;
+  /** How far in the chapter, and the words there: for one kept as a bookmark (Bookmarks.ts, zip 10). */
+  order?: number;
+  /** The first words there. */
+  words?: string;
 }
 
 /** The name the bookmarks are kept under: a JSON object, a book's identity -> its marks, the newest first. */
@@ -65,11 +69,12 @@ function load(): Record<string, Mark[]> {
         const list = (read as Record<string, unknown>)[identity];
         const marks: Mark[] = [];
         for (const m of list instanceof Array ? list : []) {
-          const o = m as {chapter?: unknown; id?: unknown; at?: unknown; where?: unknown} | null;
+          const o = m as {chapter?: unknown; id?: unknown; at?: unknown; where?: unknown; order?: unknown; words?: unknown} | null;
           if (o && typeof o === 'object' && typeof o.chapter === 'number' && o.chapter >= 0 &&
               Math.floor(o.chapter) === o.chapter && typeof o.id === 'string' && o.id.length <= 300 &&
               typeof o.at === 'number' && o.at > 0 && marks.length < KEPT) {
-            marks.push({chapter: o.chapter, id: o.id, at: o.at, where: tidy(String(o.where || '')).substring(0, 200)});
+            marks.push({chapter: o.chapter, id: o.id, at: o.at, where: tidy(String(o.where || '')).substring(0, 200),
+              order: typeof o.order === 'number' && o.order >= 0 ? o.order : 0, words: tidy(String(o.words || '')).substring(0, 200)});
           }
         }
         if (marks.length) {

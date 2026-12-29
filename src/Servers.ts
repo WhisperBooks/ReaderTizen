@@ -117,6 +117,8 @@ export interface Server extends Target {
   checkedAt: number;
   /** How many askings in a row got no answer. */
   fails: number;
+  /** Since when it has not answered, ms (0 = it does): the log says how long it was (zip 10). */
+  silentSince: number;
   /** Whether a call to it is under way. */
   busy: boolean;
 }
@@ -197,12 +199,12 @@ const STICKS_MS = 5000;
 const PUBLIC: Server = {
   web: PUBLIC_LIST, id: 'public', name: 'Public library', nick: '', host: '', port: 0, others: [], token: '',
   session: '', state: 'checking', link: NEED_LINK, changes: '', libraries: [], note: '', books: [], listed: false,
-  askAt: 0, checkedAt: 0, fails: 0, busy: false
+  askAt: 0, checkedAt: 0, fails: 0, silentSince: 0, busy: false
 };
 /** The library USB, as a server (never in `servers`). */
 const USB: Server = {
   usb: true, id: 'usb', name: 'USB stick', nick: '', host: '', port: 0, others: [], token: '', session: '', state: 'books',
-  link: NEED_LINK, changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0, checkedAt: 0, fails: 0, busy: false
+  link: NEED_LINK, changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0, checkedAt: 0, fails: 0, silentSince: 0, busy: false
 };
 /** The library shown (null = not settled yet: startServers). */
 let shown: LibraryId | null = null;
@@ -398,7 +400,7 @@ function found(host: string, port: number, info: Info): boolean {
     servers.push({
       id: info.id, name: info.name, nick: info.nick, host: host, port: port, others: [], token: '', session: '',
       state: 'not paired', link: info.link, changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0,
-      checkedAt: Date.now(), fails: 0, busy: false
+      checkedAt: Date.now(), fails: 0, silentSince: 0, busy: false
     });
     log('servers: found "' + (info.nick || info.name) + '" at ' + host + ':' + port + ' - link ' + info.link +
       (info.version ? ', version ' + info.version : '') + ', not paired');
@@ -547,7 +549,13 @@ async function check(server: Server): Promise<void> {
     // nothing of ours in it), and for its books by the session it gave (a signed call keeps that in use; "session
     // gone" proves anew - Link.call). It proves again when it has not answered, or answers as another.
     if (server.session && (was === 'books' || was === 'getting')) {
+      const asked = Date.now();
       const info = await askInfo(server.host, server.port, 3000);
+      if (!info && !server.silentSince) {
+        server.silentSince = asked;
+        log('servers: "' + shownName(server) + '" did not say it is there (' + Math.round((Date.now() - asked) / 100) / 10 +
+          ' s) - asked again at once');
+      }
       if (info && info.id === server.id && info.link >= NEED_LINK) {
         server.fails = 0;
         if (info.name !== server.name || info.nick !== server.nick) {
@@ -574,6 +582,11 @@ async function check(server: Server): Promise<void> {
       server.link = proved.info.link;
     }
     if (proved.why === '' && proved.info) {
+      if (server.silentSince) {
+        log('servers: "' + shownName(server) + '" answers again - ' + Math.round((Date.now() - server.silentSince) / 1000) +
+          ' s after the first asking it did not answer');
+        server.silentSince = 0;
+      }
       server.fails = 0;
       server.changes = proved.info.changes;
       if (was !== 'books' && was !== 'getting') {
@@ -588,6 +601,7 @@ async function check(server: Server): Promise<void> {
       return;
     }
     if (proved.why === 'no answer') {
+      server.silentSince = server.silentSince || server.checkedAt;
       server.fails++;
       // (a whole look that did not find it has said "not on the network": that stands until it answers)
       server.state = was === 'not on the network' ? was : 'not answering';
@@ -1084,7 +1098,7 @@ export function startServers(address: string): void {
     servers.push({
       id: k.id, name: k.name, nick: k.nick, host: k.host, port: k.port, others: k.others.slice(0), token: k.token,
       session: '', state: k.token ? (k.host ? 'checking' : 'not on the network') : 'not paired', link: NEED_LINK,
-      changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0, checkedAt: 0, fails: 0, busy: false
+      changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0, checkedAt: 0, fails: 0, silentSince: 0, busy: false
     });
   }
   log('servers: ' + servers.length + ' kept, ' + servers.filter((s) => s.token).length + ' of them paired');

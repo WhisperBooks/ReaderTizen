@@ -143,6 +143,11 @@ does not. The Public library sends the headers: it reads either way.
   app is opened again (its log runs on), the book there and paused. THE OK that opened
   it from the TV's own screen came to the reader too, 3.8 s before "shown again", and
   opened the menu: keys are not taken while hidden (zip 05, Ui.ts).
+- SEEN AGAIN (1.0.10, 2026-12-29): off 3 h 59 min 59 s after the last key, a PicoPanel's
+  27 .mp3 files played till then without a break; the place kept to the second. BUT THE
+  READER WAS NOT ALIVE when the TV was put on 2 h 31 min later: a new start, its splash
+  and all. (After 11.5 minutes off it was.) Nothing in the log says when the TV ended
+  it, or why. So since zip 11 a new start opens the book that was open, paused (Resume.ts).
 - THE ELEMENT KEEPS AN OLD ADDRESS (the PicoPanel's log of the same evening): the
   session had lapsed (600 s without a call), the paused element asked for more by the
   old /slice address and was refused, 401. Since zip 05 a paused sound is given its
@@ -221,6 +226,6 @@ Read 2026-12-29: Samsung's "Managing File Operations".
 - WHAT IS WRITTEN (zip 09, Keep.ts; `npm run tv`'s package alone): documents/epubunum-dev/
   state-0.json and state-1.json in turn, and covers/. Other applications may read
   "documents": the pairings are enciphered.
-- TO SEE: that `openFile(path, "w", true)` makes the folders and writes there; that it is
-  there after the next install; how long a write takes (the log's "keep:" lines).
+- SEEN (1.0.9, 2026-12-29 01:22): it is written there and is there after the next install; the
+  reader came up paired, 82 covers from the copy, nothing scanned. 44 kB written in 18 ms.
 - TO SEE, for the store: whether a store's update takes what is kept away as well.

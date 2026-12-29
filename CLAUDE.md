@@ -81,11 +81,18 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 1.0.6 RAN TOO: the files joined, the sleep, the mark, the stick read.
 1.0.8 RAN TOO: the library USB, 25 books, each kind played - an .m4b from the stick
 "without issues" (his word, 2026-12-29 00:58).
+1.0.9 RAN TOO: what was kept came back after an install (Tizen.md 9). In that log a PicoPanel
+(2 bars of WiFi) was silent for 15 s or more, 22 s after the start, and came back by itself:
+the log's lines went on reaching his PC meanwhile, so the TV's own network was there.
+1.0.10 RAN TOO, a night of it: Tizen.md, "SEEN AGAIN". The PicoPanel was silent 11 s at that
+start, then no more in 4 hours. Both silences came soon after an INSTALL, none at the
+plain start of 08:29: a pattern, not a cause; its own log of 01:56:55 was asked for. The
+bookmarks: not told of yet.
 
 ## Next
 
-1. Zip 09 on the TV: installed twice - the second start still paired, no scan of Public
-   (Tizen.md 9). Still to be told of: a stick pulled out while a book plays, one put in while
+1. Zip 11 on the TV, a night: the book opened again, paused; from the USB stick, if he can (the
+   first night's was the PicoPanel's). Zip 10's bookmarks. Still to be told of: a stick pulled out while a book plays, one put in while
    the reader is open; 07's: Right held through a long chapter of an
    .mp3 book, on into the next.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
@@ -96,7 +103,10 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 - THE READ-ALONG BOOKS' ADVANCED FEATURES ON AUDIOBOOKS (the owner, 2026-12-29 00:44:
   "Reading mode (Bedtime) etc [...] this does, however, need some thought"): Bedtime and Recall
   are there since zip 04 (Reading, Reading mode; SEEN in Chrome, not told of on the TV).
-  What else is wanted is his to say; nothing is built.
+  Offered and not answered: a few seconds back after a pause, more after a night; the screen
+  darker in Bedtime; from an audiobook to its read-along copy at the same place.
+- BOOKMARKS (zip 10): that Add bookmark is in the menu, and that they stay on this TV, are mine:
+  he said "Lets do 10" without answering either.
 - The application's id, epubunumtv.reader, until Seller Office gives its own.
 - Channel up / down as rows and chapters: mine (a Samsung remote has the key
   and an LG's sent the same).
@@ -346,4 +356,36 @@ MenuBox.ts, Tv.ts, main.ts, tools/check.js, tools/tv.js; NEW: src/Keep.ts.
   file cut short - the other is taken; another key, or none - it begins anew.
 - NOT KNOWN UNTIL THE TV: Tizen.md 9.
 
-Last number used: 9
+## Zip 10 (on top of zip 09): bookmarks
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/Bedtime.ts,
+MenuBox.ts, Page.ts, Servers.ts; NEW: src/Bookmarks.ts.
+- THE OWNER 2026-12-29 01:18: "Bookmarks is one I had thought of as well, Bedtime are a special
+  case". Bookmarks.ts: made on purpose, kept until removed; a book's, by its identity.
+- The menu, after Contents: Add bookmark (the place where the menu was OPENED: the book plays
+  on under it), Bookmarks (the book's order; the words there and the chapter, or an
+  audiobook's chapter and time). OK goes there and plays; OK held: Go there, Remove.
+  "Back to where I was" first, once one was gone to - until used, or the reader ends.
+- Recall: OK held on one of Bedtime's keeps it as a bookmark. Bedtime's own menu is as it was.
+- 200 to a book, then refused; none is ever thrown away.
+- Servers.ts: the log says the first asking a server did not answer, and how long it was silent.
+- OWED TO EPUBUNUM'S NOTES if he likes it: reader-menu.md, ui-design-3.md 6b.
+- SEEN HERE in Chrome: all of it on a read-along book and an .m4b, a start later too; a
+  server stopped for 22 s.
+
+## Zip 11 (on top of zip 10): the book the TV went off in
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/AudioBook.ts,
+Library.ts, MenuBox.ts, Page.ts, main.ts; NEW: src/Resume.ts.
+- THE OWNER 2026-12-29 08:44: "open that book at its place, paused, instead of stopping at the
+  library". Resume.ts: the open book's identity is kept while it is open, crossed out by Back and
+  by Exit. A start waits for it on the shelf (its server, or the stick, may take a while); a
+  key pressed in the library first and it is let go.
+- Opened by itself, it is written down again only after 10 s: a book that ended the reader
+  would else be opened at every start.
+- An install over an open book is the same to it: the book opens again.
+- SEEN HERE in Chrome: read-along, .m4b, .mp3 files, from a server and from a stand-in stick; a
+  server that answers late.
+- Bedtime is not taken up again: a book opened is Normal (ui-design-3.md 6b, a).
+
+Last number used: 11

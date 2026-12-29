@@ -55,6 +55,7 @@ import {lastOpened, openBook, pageOpen} from './Page';
 import {allBooks, LIBRARY_NAMES, libraryKey, libraryShown, noNetwork, onServersChanged, shownName, sourceName,
   theLook, thePublic, theServers, theUsb, walledOff} from './Servers';
 import {sayEnd} from './LogSend';
+import {dropResume, toResume} from './Resume';
 import {Entry, theShelf} from './Shelf';
 import {keepNow} from './Keep';
 import {exitReader} from './Tv';
@@ -700,6 +701,19 @@ function draw(): void {
     pruned = true;
     void pruneCovers(allBooks());
   }
+  resume();
+}
+
+/**
+ * The book the TV went off in (Resume.ts): opened, paused, once it is on the shelf and can be read.
+ */
+function resume(): void {
+  const wanted = toResume();
+  const entry = wanted && onTop(screen) ? books.filter((b) => b.identity === wanted)[0] : null;
+  if (entry && canOpen(entry)) {
+    screen.chooseKey(entry.key);
+    openBook(entry, draw, true);
+  }
 }
 
 /**
@@ -764,6 +778,7 @@ export function openLibrary(): void {
   screen.root.appendChild(gridEl);
   // a key moves the choice and the grid follows it; 33 / 34 move it two rows
   screen.onKey = (code: number): boolean => {
+    dropResume();
     byKey = true;
     if (code === KEY.PAGE_UP || code === KEY.PAGE_DOWN) {
       page(code === KEY.PAGE_DOWN);

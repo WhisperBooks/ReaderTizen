@@ -22,6 +22,7 @@ import {closeOverLibrary, openLinkPanel} from './LinkPanel';
 import {LIBRARY_NAMES, libraryShown, showLibrary, theServers} from './Servers';
 import {log} from './Log';
 import {sayEnd} from './LogSend';
+import {noteLeft} from './Resume';
 import {
   bigBook, columnsSetting, libraryOrder, showUnavailable, stepBigBook, stepColumns, stepOrder, stepUnavailable
 } from './LibraryLook';
@@ -48,6 +49,8 @@ interface Row {
   more?: boolean;
   /** What choosing it does (none = it is faint and cannot be chosen). */
   run?: () => void;
+  /** What OK held on it does. */
+  hold?: () => void;
   /**
    * A row that holds a value (Text size): Left / Right on it step the
    * value down / up, OK steps it up; the new value's words come back and
@@ -70,6 +73,20 @@ export interface PageRows {
   marks: () => {when: string; where: string}[];
   /** Goes to a bookmark and plays; closes every menu over the page. */
   recall: (index: number) => void;
+  /** Keeps one of Bedtime's as a bookmark; closes every menu over the page. */
+  keepMark: (index: number) => void;
+  /** Adds a bookmark where the menu was opened; closes every menu over the page. */
+  addBookmark: () => void;
+  /** The open book's bookmarks, in its order: the words there or the place, the chapter or the day, when it was made. */
+  bookmarks: () => {label: string; value: string; about: string}[];
+  /** Goes to one and plays; closes every menu over the page. */
+  goToBookmark: (index: number) => void;
+  /** Takes one away. */
+  removeBookmark: (index: number) => void;
+  /** Where the book was before a bookmark was gone to ('' = none was). */
+  cameFrom: () => string;
+  /** Goes back there and plays; closes every menu over the page. */
+  goBack: () => void;
   /** Whether the book plays now. */
   playing: () => boolean;
   /** Plays, or pauses. */
@@ -119,12 +136,13 @@ const ROW_PITCH = 76;
  * @param title the box's title.
  * @param rows its rows.
  * @param first the key (its words) of the row chosen at the start ('' = the first).
+ * @param wide a wide box: its rows are sentences.
  * @returns the layer.
  */
-function openRows(title: string, rows: Row[], first: string): Layer {
+function openRows(title: string, rows: Row[], first: string, wide = false): Layer {
   const menu = new Layer('shade');
   menu.wrap = true;
-  const box = make('div', 'box');
+  const box = make('div', wide ? 'box wide' : 'box');
   const list = make('div', 'rows');
   const about = make('div', 'boxabout');
   // A row's key.
@@ -164,7 +182,7 @@ function openRows(title: string, rows: Row[], first: string): Layer {
     list.appendChild(el);
     // (a value's row: OK is a step up)
     const run = row.step ? (): void => stepRow(row, i, 1) : row.run;
-    return [{key: keyOf(row), el: el, run: run}];
+    return [{key: keyOf(row), el: el, run: run, hold: row.hold}];
   });
   fade();
   // The chosen row's place among the rows (-1 = none chosen).
@@ -270,7 +288,10 @@ function openControls(): void {
     read('Back', 'the library', 'audio Back'),
     read('On a page in Bedtime', ''),
     read('Any key, a headset\'s too', 'only marks the place'),
-    read('OK held', 'the menu: Reading mode, About, Exit', 'bed OK held')
+    read('OK held', 'the menu: Reading mode, About, Exit', 'bed OK held'),
+    read('In Bookmarks', ''),
+    read('OK', 'goes there and plays', 'mark OK'),
+    read('OK held', 'removes it - in Recall: keeps it as a bookmark', 'mark OK held')
   ], '');
 }
 
@@ -405,6 +426,7 @@ function commonRows(tv: string, inLibrary: boolean): Row[] {
       label: 'Exit', run: () => {
         log('menu: Exit');
         // the computer that takes the log is told first, then the reader ends
+        noteLeft();
         keepNow();
         void sayEnd().then(exitReader);
       }
@@ -486,8 +508,54 @@ function openRecall(page: PageRows): void {
     run: () => {
       log('menu: Recall - to the bookmark of ' + mark.when);
       page.recall(i);
+    },
+    about: 'OK held: keep it as a bookmark',
+    hold: () => {
+      openRows(mark.when, [
+        {label: 'Go there', run: () => page.recall(i)},
+        {label: 'Keep as a bookmark', run: () => page.keepMark(i), about: 'It stays when Bedtime is chosen again'}
+      ], 'Keep as a bookmark');
     }
   })), '');
+}
+
+/**
+ * Bookmarks (zip 10): the open book's, in the book's order; OK goes there
+ * and plays, OK held offers Remove. First, once one was gone to, the way back.
+ * @param page what the rows set.
+ * @param at the row chosen at the start (its number among the bookmarks; -1 = the first row).
+ * @param none called when none is left to show.
+ */
+function openBookmarks(page: PageRows, at: number, none: () => void): void {
+  const marks = page.bookmarks();
+  const from = page.cameFrom();
+  if (!marks.length && !from) {
+    none();
+    return;
+  }
+  log('menu: Bookmarks - ' + marks.length);
+  const rows: Row[] = from ? [{label: 'Back to where I was', value: from, run: page.goBack}] : [];
+  let list: Layer | null = null;
+  marks.forEach((mark, i) => rows.push({
+    label: mark.label, key: 'bookmark ' + i, value: mark.value, about: mark.about + '  OK held: remove it',
+    run: () => page.goToBookmark(i),
+    hold: () => {
+      const ask = openRows(mark.label, [
+        {label: 'Go there', run: () => page.goToBookmark(i)},
+        {
+          label: 'Remove bookmark', run: () => {
+            page.removeBookmark(i);
+            closeLayer(ask);
+            if (list) {
+              closeLayer(list);
+            }
+            openBookmarks(page, Math.min(i, marks.length - 2), none);
+          }
+        }
+      ], 'Go there');
+    }
+  }));
+  list = openRows('Bookmarks', rows, at >= 0 ? 'bookmark ' + at : '', true);
 }
 
 /**
@@ -547,7 +615,8 @@ function openContents(page: PageRows, close: () => void): void {
 
 /**
  * Opens the page's menu (reader-menu.md, "Page - in order": Play,
- * Contents, Reading, Highlighting, Settings, About, Exit). Play is Pause
+ * Contents, Reading, Highlighting, Settings, About, Exit - and since zip 10
+ * Add bookmark and Bookmarks after Contents). Play is Pause
  * while it plays - the row
  * chosen when the menu opens, so OK, OK is play / pause. Back closes it:
  * the book again.
@@ -587,6 +656,16 @@ export function openPageMenu(title: string, tv: string, page: PageRows): void {
   if (page.contents().length) {
     rows.push({label: 'Contents', more: true, run: () => openContents(page, close)});
   }
+  const marks = page.bookmarks().length;
+  rows.push({label: 'Add bookmark', run: page.addBookmark});
+  // (the last one removed: the menu again, drawn anew)
+  rows.push({
+    label: 'Bookmarks', value: String(marks || ''), more: !!marks || !!page.cameFrom(),
+    run: marks || page.cameFrom() ? () => openBookmarks(page, -1, () => {
+      close();
+      openPageMenu(title, tv, page);
+    }) : undefined
+  });
   rows.push({label: 'Reading', more: true, run: () => openReading(page)});
   if (!page.audio) {
     rows.push({label: 'Highlighting', more: true, run: () => openHighlighting(page)});

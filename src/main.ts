@@ -7,6 +7,7 @@
 
 import {startBooks} from './Books';
 import {startKeep} from './Keep';
+import {startResume} from './Resume';
 import {libraryOnTop, openLibrary, setTvWords} from './Library';
 import {linkPanelOnTop, openLinkPanel} from './LinkPanel';
 import {sliceTest} from './Link';
@@ -79,6 +80,7 @@ async function start(): Promise<void> {
   log('engine: ' + navigator.userAgent);
   // (before anything kept is read)
   startKeep();
+  startResume();
   applyTheme();
   log('theme: ' + themeName() + ' (themes revision ' + themesRevision() + ')');
   const wrong = selfTest() || sliceTest();

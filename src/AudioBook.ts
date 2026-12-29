@@ -48,6 +48,8 @@ export interface AudioOpening {
   author: string;
   /** It goes by its own title: one of a folder's files that are not one book (Books.isPart). */
   alone: boolean;
+  /** It is only opened: it does not play until asked (Resume.ts). */
+  paused: boolean;
   /** Its files, in order. */
   parts: AudioPart[];
 }
@@ -254,7 +256,11 @@ export class AudioBook implements OpenBook {
       this.set({problem: 'Its library cannot be read there now.  Back, and open it again.'});
       return;
     }
-    this.play();
+    if (what.paused) {
+      this.show();
+    } else {
+      this.play();
+    }
     void this.read();
   }
 
@@ -451,7 +457,8 @@ export class AudioBook implements OpenBook {
    * @returns false when the book was closed meanwhile.
    */
   private async soundAhead(mine: number): Promise<boolean> {
-    while (mine === this.generation && this.sound.ahead < AHEAD_S && Date.now() - this.openedAt < AHEAD_MOST_MS) {
+    // (a book that does not play has no sound to starve)
+    while (mine === this.generation && this.state.playing && this.sound.ahead < AHEAD_S && Date.now() - this.openedAt < AHEAD_MOST_MS) {
       await new Promise<void>((resolve) => setTimeout(resolve, 250));
     }
     return mine === this.generation;
