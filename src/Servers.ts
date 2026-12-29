@@ -50,13 +50,23 @@
 // user who never chooses it), again every minute until it answers, then
 // every 30 minutes; it is kept between runs ("readerPublic"), its books
 // faint until it has answered this run. A pairing made shows Private.
+//
+// THE LIBRARY USB (zip 08 - the owner, 2026-12-29 00:16: "USB can be it's own
+// Library type below public"): the books on the sticks in the TV (Stick.ts), one
+// more Server too - `usb` set -, each stick a Library in it. Looked for only
+// while it is the library shown. A stick gone: its books are not to be read at
+// once, and gone from the list after GONE_MS (a TV coming on says "removed" and
+// "mounted" in one breath).
 
 import {Answer, answersAt, http, jsonOf} from './Http';
 import {askBooks, askInfo, askLibraries, askPair, call, confirmPair, Info, LINK_HTTP_PORT, NEED_LINK, prove, sliceUrl,
   Target} from './Link';
+import {NO_ADDRESS} from './Feed';
 import {joinParts} from './Folders';
-import {log} from './Log';
+import {log, tidy} from './Log';
+import {booksOn, readStick, shutStick} from './Stick';
 import {isAddress, KeptServer, load, save} from './Store';
+import {addressOf, askForSticks, onStorage, storages} from './Tv';
 
 /** A known server is asked this often, ms. */
 const CHECK_MS = 10000;
@@ -79,6 +89,8 @@ export type State = 'not paired' | 'checking' | 'getting' | 'books' | 'not answe
 export interface Server extends Target {
   /** A web library's list's address (the Public library); none = a BookManager. */
   web?: string;
+  /** It is the library USB: what is on the sticks in the TV. */
+  usb?: boolean;
   /** Its name. */
   name: string;
   /** Its nickname ('' = none). */
@@ -174,12 +186,23 @@ const PUBLIC_RETRY_MS = 60000;
 /** ... and this often once it has, ms. */
 const PUBLIC_AGAIN_MS = 1800000;
 /** The libraries a reader shows. */
-export type LibraryId = 'private' | 'public';
+export type LibraryId = 'private' | 'public' | 'usb';
+/** Their names, as every reader's. */
+export const LIBRARY_NAMES: Record<LibraryId, string> = {private: 'Private', public: 'Public', usb: 'USB'};
+/** A stick taken out has its books shown, faint, this long, ms. */
+const GONE_MS = 4000;
+/** While USB is shown the sticks are asked for this often, ms (a TV tells of them too). */
+const STICKS_MS = 5000;
 /** The Public library, as a server (never in `servers`). */
 const PUBLIC: Server = {
   web: PUBLIC_LIST, id: 'public', name: 'Public library', nick: '', host: '', port: 0, others: [], token: '',
   session: '', state: 'checking', link: NEED_LINK, changes: '', libraries: [], note: '', books: [], listed: false,
   askAt: 0, checkedAt: 0, fails: 0, busy: false
+};
+/** The library USB, as a server (never in `servers`). */
+const USB: Server = {
+  usb: true, id: 'usb', name: 'USB stick', nick: '', host: '', port: 0, others: [], token: '', session: '', state: 'books',
+  link: NEED_LINK, changes: '', libraries: [], note: '', books: [], listed: false, askAt: 0, checkedAt: 0, fails: 0, busy: false
 };
 /** The library shown (null = not settled yet: startServers). */
 let shown: LibraryId | null = null;
@@ -262,7 +285,7 @@ function readable(server: Server, library: Library): boolean {
  */
 export function sourceName(server: Server, library: Library | null): string {
   const name = shownName(server);
-  if (!library) {
+  if (!library || server.usb) {
     return name;
   }
   if (!library.here || server.state !== 'books') {
@@ -608,6 +631,7 @@ async function check(server: Server): Promise<void> {
  */
 function turn(): void {
   turnPublic();
+  turnUsb();
   const now = Date.now();
   for (const server of servers.slice(0)) {
     if (!server.busy && server.host && now - server.checkedAt >= CHECK_MS) {
@@ -765,8 +789,17 @@ export function theServers(): Server[] {
 }
 
 /**
+ * Whether a text kept is a library's id.
+ * @param text the text.
+ * @returns the answer.
+ */
+function isLibrary(text: string): text is LibraryId {
+  return text === 'public' || text === 'private' || text === 'usb';
+}
+
+/**
  * The library shown.
- * @returns 'public' or 'private'.
+ * @returns 'public', 'private' or 'usb'.
  */
 export function libraryShown(): LibraryId {
   if (!shown) {
@@ -777,7 +810,7 @@ export function libraryShown(): LibraryId {
     } catch (e) {
       // (none kept)
     }
-    return chosen === 'public' || chosen === 'private' ? chosen : load().servers.some((k) => !!k.token) ? 'private' : 'public';
+    return isLibrary(chosen) ? chosen : load().servers.some((k) => !!k.token) ? 'private' : 'public';
   }
   return shown;
 }
@@ -788,6 +821,14 @@ export function libraryShown(): LibraryId {
  */
 export function thePublic(): Server {
   return PUBLIC;
+}
+
+/**
+ * The library USB, as a server (its sticks are its libraries).
+ * @returns it.
+ */
+export function theUsb(): Server {
+  return USB;
 }
 
 /**
@@ -804,7 +845,11 @@ export function showLibrary(id: LibraryId): void {
   } catch (e) {
     // (not kept: this run only)
   }
-  log('library: ' + (id === 'public' ? 'Public' : 'Private') + ' shown');
+  log('library: ' + LIBRARY_NAMES[id] + ' shown');
+  if (id === 'usb') {
+    USB.checkedAt = 0;
+    turnUsb();
+  }
   if (id === 'public' && !PUBLIC.listed) {
     PUBLIC.checkedAt = 0;
     turnPublic();
@@ -818,15 +863,15 @@ export function showLibrary(id: LibraryId): void {
  * @returns them.
  */
 export function theSources(): Server[] {
-  return libraryShown() === 'public' ? [PUBLIC] : theServers();
+  return libraryShown() === 'public' ? [PUBLIC] : libraryShown() === 'usb' ? [USB] : theServers();
 }
 
 /**
- * Every server whose books are kept: the BookManagers and the Public library.
+ * Every server whose books are kept: the BookManagers, the Public library and USB.
  * @returns them.
  */
 export function allSources(): Server[] {
-  return theServers().concat([PUBLIC]);
+  return theServers().concat([PUBLIC, USB]);
 }
 
 /**
@@ -910,7 +955,7 @@ function webUrl(book: Book): string {
  * @returns the answer.
  */
 function knownAway(server: Server): boolean {
-  return !server.web && server.fails >= 2 && (server.state === 'not answering' || server.state === 'not on the network');
+  return !server.web && !server.usb && server.fails >= 2 && (server.state === 'not answering' || server.state === 'not on the network');
 }
 
 /**
@@ -934,6 +979,9 @@ export function readBook(book: Book, offset: number, length: number, timeoutMs =
       }
       return answer;
     });
+  }
+  if (book.server.usb) {
+    return readUsb(book, offset, length);
   }
   if (knownAway(book.server)) {
     // (zip 02: not waited 15 s for what cannot come - it is asked whether it is back every CHECK_MS)
@@ -961,6 +1009,11 @@ export function sliceOf(book: Book, offset: number, length: number, type: string
   if (book.server.web) {
     return available(book) ? PUBLIC_SLICE + '?path=' + encodeURIComponent(book.path) + '&offset=' + offset +
       '&length=' + length + '&type=' + encodeURIComponent(type) : '';
+  }
+  if (book.server.usb) {
+    // (a whole file has an address of the TV's own; a part of one has none - Sound.ts feeds it)
+    return !available(book) || !book.library ? '' : (offset === 0 && length === book.size && addressOf(book.library.name + '/' + book.path)) ||
+      NO_ADDRESS + book.library.name + '/' + book.path + '#' + offset;
   }
   return available(book) && book.library ? sliceUrl(book.server, readerId, book.library.id, book.path, offset, length, type) : '';
 }
@@ -1036,6 +1089,7 @@ export function startServers(address: string): void {
   }
   log('servers: ' + servers.length + ' kept, ' + servers.filter((s) => s.token).length + ' of them paired');
   startPublic();
+  startUsb();
   setInterval(turn, 1000);
   turn();
   if (!servers.some((s) => !!s.host) || servers.some((s) => !!s.token && !s.host)) {
@@ -1116,8 +1170,8 @@ function startPublic(): void {
   } catch (e) {
     // (none kept)
   }
-  shown = chosen === 'public' || chosen === 'private' ? chosen : servers.some((s) => !!s.token) ? 'private' : 'public';
-  log('library: ' + (shown === 'public' ? 'Public' : 'Private') + ' shown' + (chosen ? '' : ' (none chosen yet)') +
+  shown = isLibrary(chosen) ? chosen : servers.some((s) => !!s.token) ? 'private' : 'public';
+  log('library: ' + LIBRARY_NAMES[shown] + ' shown' + (chosen ? '' : ' (none chosen yet)') +
     ' - Public: ' + PUBLIC.books.length + ' book(s) kept');
 }
 
@@ -1194,4 +1248,159 @@ async function listPublic(): Promise<void> {
   PUBLIC.fails = 0;
   PUBLIC.listed = true;
   PUBLIC.state = 'books';
+}
+
+/**
+ * Bytes of a book on a stick, as a server's answer.
+ * @param book the book.
+ * @param offset the first byte.
+ * @param length how many.
+ * @returns the answer: 200 with the bytes, or 0 and why not.
+ */
+async function readUsb(book: Book, offset: number, length: number): Promise<Answer> {
+  const started = Date.now();
+  const answer: Answer = {status: 0, text: '', bytes: new Uint8Array(0), ms: 0, why: '', header: () => ''};
+  if (!book.library || !book.library.here) {
+    answer.why = 'the stick is not in the TV';
+    return answer;
+  }
+  try {
+    answer.bytes = await readStick(book.library.name, book.path, offset, length);
+    answer.status = 200;
+  } catch (e) {
+    answer.why = tidy(String(e && (e as Error).message || e));
+  }
+  answer.ms = Date.now() - started;
+  return answer;
+}
+
+/** Whether the user was asked for leave to read a stick (a TV that asks). */
+let usbAsked = false;
+/** Why the sticks could not be read when last asked for ('' = they could). */
+let usbWhy = '';
+/** The sticks there have been in this run, by label: one put back is the same again to a book that was open. */
+const sticksSeen: Record<string, Library> = {};
+
+/**
+ * Makes USB's books of the sticks' that are there, or were a moment ago.
+ */
+function gatherUsb(): void {
+  USB.books = [];
+  for (const library of USB.libraries) {
+    for (const book of library.books) {
+      USB.books.push(book);
+    }
+  }
+  // (with no stick nothing is known to be gone: what was read of its books is kept for when it is back)
+  USB.listed = USB.libraries.length > 0 && USB.libraries.every((l) => l.here && l.listed);
+}
+
+/**
+ * A stick was taken out - or its TV was off.
+ * @param label its label.
+ */
+function stickGone(label: string): void {
+  const library = USB.libraries.filter((l) => l.name === label && l.here)[0];
+  if (!library) {
+    return;
+  }
+  library.here = false;
+  library.listed = false;
+  shutStick();
+  gatherUsb();
+  setTimeout(() => {
+    if (!library.here) {
+      USB.libraries = USB.libraries.filter((l) => l !== library);
+      gatherUsb();
+      changed();
+    }
+  }, GONE_MS);
+  changed();
+}
+
+/**
+ * Asks the TV for its sticks, and looks through one that is new.
+ */
+async function askSticks(): Promise<void> {
+  if (!usbAsked) {
+    usbAsked = true;
+    const leave = await askForSticks();
+    if (leave) {
+      log('usb: the user\'s leave - ' + leave);
+    }
+  }
+  const sticks = (await storages()).filter((s) => s.stick && s.state === 'MOUNTED').map((s) => s.label);
+  USB.libraries.filter((l) => l.here && sticks.indexOf(l.name) < 0).forEach((l) => stickGone(l.name));
+  for (const label of sticks) {
+    let library = USB.libraries.filter((l) => l.name === label)[0];
+    if (library && library.here && library.listed) {
+      continue;
+    }
+    if (!library) {
+      library = sticksSeen[label] || {id: 'stick-' + label, name: label, revision: '', here: true, listed: false, books: []};
+      sticksSeen[label] = library;
+      library.books = [];
+      USB.libraries.push(library);
+    }
+    const mine = library;
+    mine.here = true;
+    if (!usbWhy) {
+      USB.note = 'looking';
+      changed();
+    }
+    const found = await booksOn(label);
+    if (mine.here) {
+      mine.books = joinParts(found.map((b): Book => ({
+        server: USB, library: mine, path: b.path, name: b.name, title: titleOf(b.name), size: b.size, modified: b.modified
+      })));
+      mine.listed = true;
+      log('usb: ' + mine.books.length + ' book(s) on ' + label);
+      gatherUsb();
+      changed();
+    }
+  }
+  USB.note = '';
+  usbWhy = '';
+  gatherUsb();
+}
+
+/**
+ * The sticks are asked for when it is due - only while USB is the library shown.
+ */
+function turnUsb(): void {
+  const now = Date.now();
+  if (libraryShown() !== 'usb' || USB.busy || (USB.checkedAt && now - USB.checkedAt < STICKS_MS)) {
+    return;
+  }
+  const first = !USB.checkedAt;
+  USB.busy = true;
+  USB.checkedAt = now;
+  const before = USB.note + USB.libraries.length + USB.books.length;
+  askSticks().catch((e) => {
+    const why = tidy(String(e && (e as Error).message || e));
+    if (usbWhy !== why) {
+      log('usb: not to be read - ' + why);
+    }
+    usbWhy = why;
+    USB.note = why;
+  }).then(() => {
+    USB.busy = false;
+    if (first || before !== USB.note + USB.libraries.length + USB.books.length) {
+      changed();
+    }
+  });
+}
+
+/**
+ * Begins USB: the TV tells when a stick comes or goes.
+ */
+function startUsb(): void {
+  onStorage((label, state) => {
+    log('usb: ' + label + ' is ' + state);
+    if (state !== 'MOUNTED') {
+      stickGone(label);
+    }
+    USB.checkedAt = 0;
+    turnUsb();
+  });
 }

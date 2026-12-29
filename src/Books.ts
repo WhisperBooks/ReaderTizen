@@ -631,7 +631,7 @@ function prune(): void {
   const answered: Record<string, boolean> = {};
   const paired: Record<string, boolean> = {};
   for (const server of servers) {
-    if (server.token || server.web) {
+    if (server.token || server.web || server.usb) {
       paired[server.id] = true;
     }
     if (server.listed) {
@@ -681,7 +681,7 @@ async function run(): Promise<void> {
       for (let i = 0; i < books.length; i++) {
         // (the server may have gone, or listed anew, while the last book was read)
         // (or another library is shown now: the Public library's are read only while it is shown)
-        if (server.state !== 'books' || (!server.token && !server.web) || theSources().indexOf(server) < 0) {
+        if (server.state !== 'books' || (!server.token && !server.web && !server.usb) || theSources().indexOf(server) < 0) {
           break;
         }
         // (each list makes its books anew: the one read is the server's own of now, if it is still the same)

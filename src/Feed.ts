@@ -66,9 +66,12 @@ interface Stretch extends FedFile {
 /** Finds the file after one (null = none, or not one to go on with; fails when it cannot be read now). */
 export type Follow = (file: FedFile) => Promise<FedFile | null>;
 
-/** The first piece after a start or a seek, s of sound (short: it is what the first sound waits for). */
+/** A sound with no address of its own begins its name with this (a part of a book on a USB stick): it can only be fed, or read whole. */
+export const NO_ADDRESS = 'usb:';
+
+/** The first piece after a start or a seek, s of sound (short: it is what the first sound waits for); each next is twice as long ... */
 const FIRST_S = 4;
-/** Each piece after it, s. */
+/** ... up to this, s: one of 20 s at once behind one of 4 s came too late over a weak link (1.0.6's log, a stop at 4 s). */
 const PIECE_S = 20;
 /** The player is given this much ahead of what is heard, s (the TV itself took 390 s: a server's going is ridden out). */
 const AHEAD_S = 300;
@@ -111,6 +114,8 @@ export class Feed {
   private files: Stretch[];
   /** The one the next piece is of. */
   private giving: Stretch;
+  /** How long the next piece is, s. */
+  private step = FIRST_S;
   /** Whether the end was told. */
   private ended = false;
   /** No more is given. */
@@ -342,6 +347,7 @@ export class Feed {
       this.giving = this.files.filter((f) => f.url === heard.url)[0];
       this.next = Math.max(0, this.giving.index.frameAt(time - this.giving.base) - RUN_UP);
       this.reading = time;
+      this.step = FIRST_S;
       if (this.giving.index.joins) {
         // (its pieces go where they are put: the player emptied, and told where; the files behind are found anew)
         this.files = this.files.slice(0, this.files.indexOf(this.giving) + 1);
@@ -349,6 +355,7 @@ export class Feed {
         if (place !== this.place) {
           return true;
         }
+        this.reach(this.giving.base + this.giving.index.duration);
       }
     } else if (!this.giving.index.joins && end >= 0 && this.next < this.giving.index.frames &&
         Math.abs(this.giving.index.secondsAt(this.next) - end) > 1) {
@@ -370,6 +377,7 @@ export class Feed {
         this.giving = {url: more.url, index: more.index, base: has.end(has.length - 1)};
         this.files.push(this.giving);
         this.next = more.index.frameAt(0);
+        this.reach(this.giving.base + more.index.duration);
         log('sound: the next file goes on behind this one, ' + (this.giving.base - time).toFixed(0) + ' s before it is heard');
       }
     }
@@ -382,7 +390,7 @@ export class Feed {
     }
     let piece: {bytes: Uint8Array; next: number};
     try {
-      piece = await this.giving.index.piece(this.next, fresh ? FIRST_S : PIECE_S);
+      piece = await this.giving.index.piece(this.next, this.step);
     } catch (e) {
       return this.again(place, e);
     }
@@ -412,6 +420,7 @@ export class Feed {
       log(`sound: its first piece given to the player after ${Date.now() - this.began} ms`);
     }
     if (place === this.place) {
+      this.step = Math.min(PIECE_S, this.step * 2);
       this.next = piece.next;
       this.reading = -10;
     }
@@ -433,6 +442,20 @@ export class Feed {
     }
     if (b) {
       b.timestampOffset = time;
+    }
+  }
+
+  /**
+   * Has the element know that there is sound as far as a time. IT TAKES NO
+   * SEEK PAST ITS DURATION: with that only as long as what it had been given,
+   * a step beyond ended there, and a panel that had not gone was said to have
+   * (the owner, 1.0.6: Right held in a long chapter).
+   * @param end the time, s.
+   */
+  private reach(end: number): void {
+    const b = this.buffer;
+    if (b && !b.updating && this.source.readyState === 'open' && !(this.source.duration >= end)) {
+      this.source.duration = end;
     }
   }
 

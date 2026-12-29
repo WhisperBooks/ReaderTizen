@@ -112,13 +112,17 @@ function plain(text: string): string {
 }
 
 /**
- * The files' names as chapters': the number in front and what all have in
+ * The files' names as chapters': the number in front, or the words all begin
+ * with and the number after them ("Clown Town [01] - "), and what all have in
  * common ("Terry Brooks - ") left out.
  * @param names the files' names.
  * @returns the names ('' = nothing but numbers in it).
  */
 function namesOfFiles(names: string[]): string[] {
-  const bare = names.map((n) => n.replace(/\.[^.]*$/, '').replace(/_+/g, ' ').replace(/^[\d .)-]+/, '').trim());
+  const plainNames = names.map((n) => n.replace(/\.[^.]*$/, '').replace(/_+/g, ' '));
+  const front = (/^\D*/.exec(plainNames[0]) as RegExpExecArray)[0];
+  const alike = !!front && plainNames.every((n) => (/^\D*/.exec(n) as RegExpExecArray)[0] === front && n.length > front.length);
+  const bare = plainNames.map((n) => (alike ? n.substring(front.length) : n).replace(/^[\d .)\]-]+/, '').trim());
   if (bare.every((n) => plain(n) === plain(bare[0]))) {
     // ("track1", "track2")
     return bare.map(() => '');

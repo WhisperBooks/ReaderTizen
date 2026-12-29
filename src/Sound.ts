@@ -29,7 +29,7 @@
 //
 // A /slice ADDRESS HOLDS A PROOF: an address is never logged.
 
-import {canFeed, Feed, FedFile, FedSound} from './Feed';
+import {canFeed, Feed, FedFile, FedSound, NO_ADDRESS} from './Feed';
 import {log, tidy} from './Log';
 import {Pages, ReadSound} from './Boxes';
 import {Mp3Index} from './Mp3';
@@ -79,6 +79,10 @@ export function soundFile(key: string, size: number, source: ReadSound, mp3 = fa
   return file;
 }
 
+/** The most of a sound read whole, for a player that is to have it so, bytes. */
+const WHOLE_MOST = 300 * 1048576;
+/** ... by pieces of this. */
+const WHOLE_PIECE = 1048576;
 /** An index smaller than this is left to the player, bytes (half a second of a slow panel's). */
 const FEED_FROM = 262144;
 /** Fed, and not one sound after this long though the player has some: played by its address, ms. */
@@ -155,6 +159,8 @@ export class Sound {
   private feed: Feed | null = null;
   /** What this TV refused to be fed: every such file by its address, for this run. */
   private refused: string[] = [];
+  /** The address of a sound read whole ('' = none). */
+  private wholeUrl = '';
   /** What the element is fed ('' = nothing). */
   private feedMime = '';
   /** Where the file that is heard begins in the element's time, s. */
@@ -524,12 +530,12 @@ export class Sound {
     audio.removeAttribute('src');
     audio.load();
     this.setRate(rate);
-    void this.indexOf(file).then((index) => {
+    void this.indexOf(file, url.indexOf(NO_ADDRESS) === 0 ? 0 : FEED_FROM).then((index) => {
       if (this.address !== url || this.feed) {
         return;
       }
       if (!index || this.refused.indexOf(index.mime) >= 0) {
-        this.give(url);
+        this.giveFile(url, file);
       } else {
         const feed = new Feed({url: url, index: index}, audio, Math.max(0, this.pendingSeek), (from) => this.follow(from),
           (why) => this.byAddress(why));
@@ -544,12 +550,13 @@ export class Sound {
   /**
    * A file's index, looked for once.
    * @param file the file.
+   * @param least a smaller index is left to the player, bytes.
    * @returns it (null = to be played by its address).
    */
-  private indexOf(file: SoundFile): Promise<FedSound | null> {
+  private indexOf(file: SoundFile, least: number): Promise<FedSound | null> {
     if (!file.index) {
       const opened: Promise<{index: FedSound | null; why: string}> = file.mp3 ? Mp3Index.open(file.pages) :
-        SoundIndex.open(file.pages, FEED_FROM);
+        SoundIndex.open(file.pages, least);
       file.index = opened.then((got) => {
         if (!got.index) {
           log('sound: by its address - ' + got.why);
@@ -582,7 +589,7 @@ export class Sound {
     if (!next) {
       return null;
     }
-    const index = await this.indexOf(next.file);
+    const index = await this.indexOf(next.file, FEED_FROM);
     if (!index && !next.file.index) {
       throw new Error('the next file could not be looked at');
     }
@@ -591,6 +598,44 @@ export class Sound {
       return null;
     }
     return {url: next.url, index: index};
+  }
+
+  /**
+   * Has the element load a file that is not fed: by its address - or, when
+   * it has none, read whole first.
+   * @param url its address.
+   * @param file how it is read.
+   */
+  private giveFile(url: string, file: SoundFile): void {
+    if (url.indexOf(NO_ADDRESS) !== 0) {
+      this.give(url);
+      return;
+    }
+    const size = file.pages.length;
+    if (size > WHOLE_MOST) {
+      this.onError('it is too large to be read whole');
+      return;
+    }
+    log('sound: read whole for the player - ' + (size / 1048576).toFixed(1) + ' MB');
+    // Reads it, piece by piece, while it is the one wanted.
+    const whole = async (): Promise<void> => {
+      const parts: BlobPart[] = [];
+      for (let at = 0; at < size; at += WHOLE_PIECE) {
+        parts.push(await file.pages.read(at, Math.min(WHOLE_PIECE, size - at)) as BlobPart);
+        if (this.address !== url) {
+          return;
+        }
+      }
+      this.wholeUrl = URL.createObjectURL(new Blob(parts));
+      this.give(this.wholeUrl);
+      this.setRate(this.state.rate);
+    };
+    whole().catch((e) => {
+      if (this.address === url) {
+        log('sound: not read whole - ' + tidy(String(e && (e as Error).message || e)));
+        this.onError('it could not be read');
+      }
+    });
   }
 
   /**
@@ -606,6 +651,10 @@ export class Sound {
   /** Ends the feeding, when there is one. */
   private unfeed(): void {
     this.silentSince = 0;
+    if (this.wholeUrl) {
+      URL.revokeObjectURL(this.wholeUrl);
+      this.wholeUrl = '';
+    }
     if (this.feed) {
       this.feed.close();
       this.feed = null;

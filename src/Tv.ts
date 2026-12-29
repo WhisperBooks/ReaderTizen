@@ -40,6 +40,7 @@ interface TizenApi {
     addStorageStateChangeListener(done: (storage: Storage) => void, failed: (error: unknown) => void): number;
     listDirectory(path: string, done: (names: string[]) => void, failed: (error: unknown) => void): void;
     isDirectory(path: string): boolean;
+    resolve(path: string, done: (folder: OldFolder) => void, failed: (error: unknown) => void, mode: string): void;
     openFile(path: string, mode: string): FileHandle;
     toURI(path: string): string;
   };
@@ -53,6 +54,32 @@ interface Storage {
   type: string;
   /** MOUNTED, REMOVED, UNMOUNTABLE. */
   state: string;
+}
+
+/** A folder or a file in it, as the TV's older call has it (deprecated since Tizen 5.0; it tells sizes, the new one does not). */
+interface OldFolder {
+  /** Its name. */
+  name: string;
+  /** Whether it is a folder. */
+  isDirectory: boolean;
+  /** Its size (a folder: none). */
+  fileSize?: number;
+  /** When it was changed. */
+  modified?: Date;
+  /** What is in it. */
+  listFiles(done: (files: OldFolder[]) => void, failed: (error: unknown) => void): void;
+}
+
+/** What is in a stick's folder. */
+export interface StickEntry {
+  /** Its name. */
+  name: string;
+  /** Whether it is a folder. */
+  folder: boolean;
+  /** Its size (-1 = not told). */
+  size: number;
+  /** When it was changed ('' = not told). */
+  modified: string;
 }
 
 /** An open file, as the TV has it. */
@@ -345,6 +372,27 @@ export async function namesIn(path: string): Promise<string[]> {
 }
 
 /**
+ * What is in a stick's folder, with the sizes: by the TV's older call.
+ * @param path the folder.
+ * @returns it, or null when this TV has not that call; fails when the folder cannot be listed.
+ */
+export async function filesIn(path: string): Promise<StickEntry[] | null> {
+  const f = files();
+  if (!f || typeof f.resolve !== 'function') {
+    return null;
+  }
+  const folder = await later<OldFolder>((done, failed) => f.resolve(path, done, failed, 'r'));
+  if (typeof folder.listFiles !== 'function') {
+    return null;
+  }
+  const all = await later<OldFolder[]>((done, failed) => folder.listFiles(done, failed));
+  return Array.from(all).map((o): StickEntry => ({
+    name: String(o.name), folder: !!o.isDirectory, size: !o.isDirectory && Number(o.fileSize) >= 0 ? Number(o.fileSize) : -1,
+    modified: o.modified && typeof o.modified.getTime === 'function' ? String(o.modified.getTime()) : ''
+  }));
+}
+
+/**
  * Whether a path of a stick's is a folder.
  * @param path the path.
  * @returns the answer (false also when the TV cannot say).
@@ -402,11 +450,14 @@ export async function openStickFile(path: string): Promise<StickFile> {
       return mine;
     },
     close: () => {
-      try {
-        handle.close();
-      } catch (e) {
-        log('usb: close - ' + wordsOf(e));
-      }
+      // (after the reads under way)
+      turn = turn.then(() => {
+        try {
+          handle.close();
+        } catch (e) {
+          log('usb: close - ' + wordsOf(e));
+        }
+      });
     }
   };
 }

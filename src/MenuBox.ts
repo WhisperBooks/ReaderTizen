@@ -19,7 +19,7 @@
 // "the link panel is the same row chosen again").
 
 import {closeOverLibrary, openLinkPanel} from './LinkPanel';
-import {libraryShown, showLibrary, theServers} from './Servers';
+import {LIBRARY_NAMES, libraryShown, showLibrary, theServers} from './Servers';
 import {log} from './Log';
 import {sayEnd} from './LogSend';
 import {
@@ -336,7 +336,7 @@ function openSettings(inLibrary: boolean): void {
  */
 export function openSelectLibrary(): void {
   const now = libraryShown();
-  log('menu: Select library - ' + (now === 'public' ? 'Public' : 'Private') + ' shown');
+  log('menu: Select library - ' + LIBRARY_NAMES[now] + ' shown');
   openRows('Select library', [
     {
       label: 'Private', value: now === 'private' ? 'shown' : '', about: 'From your own server (if installed)', run: () => {
@@ -355,8 +355,15 @@ export function openSelectLibrary(): void {
         showLibrary('public');
         closeOverLibrary();
       }
+    },
+    {
+      // (always there, a stick in the TV or not: that is how it is known that one can be used - the owner, zip 08)
+      label: 'USB', value: now === 'usb' ? 'shown' : '', about: 'Books on a USB stick in this TV', run: () => {
+        showLibrary('usb');
+        closeOverLibrary();
+      }
     }
-  ], now === 'public' ? 'Public' : 'Private');
+  ], LIBRARY_NAMES[now]);
 }
 
 /**
@@ -371,8 +378,8 @@ function openAbout(tv: string): void {
   box.appendChild(make('div', 'boxtitle', 'About'));
   // (the owner, 22:13: "Check for BookManager everywhere - it's a "Private Server"" - the words as appinfo's
   // description, zip 44)
-  box.appendChild(make('div', 'boxtext', 'epubunum for Samsung TVs.  Read-along books, streamed from public or private ' +
-    'epubunum servers.' + (tv ? '  This TV: ' + tv + '.' : '')));
+  box.appendChild(make('div', 'boxtext', 'epubunum for Samsung TVs.  Read-along books and audiobooks, streamed from public or private ' +
+    'epubunum servers or read from a USB stick.' + (tv ? '  This TV: ' + tv + '.' : '')));
   const list = make('div', 'rows');
   const build = make('div', 'row', 'Build ' + VERSION);
   list.appendChild(build);
@@ -613,7 +620,7 @@ export function openMenu(book: string | null, canOpen: boolean, open: () => void
     });
   }
   // (the library shown - zip 39: it said Private whatever was shown)
-  rows.push({label: 'Select library', value: libraryShown() === 'public' ? 'Public' : 'Private', more: true,
+  rows.push({label: 'Select library', value: LIBRARY_NAMES[libraryShown()], more: true,
     run: openSelectLibrary});
   for (const row of commonRows(tv, true)) {
     rows.push(row);

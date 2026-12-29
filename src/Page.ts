@@ -151,6 +151,8 @@ let problemSeen = '';
 let goneBox: Layer | null = null;
 /** The session of its server that the sound's addresses were made with. */
 let session = '';
+/** Some of the open book's sound was heard. */
+let begun = false;
 /** What the box over the page says now ('' = no box). */
 let waitWords = '';
 /** Bedtime is on (never kept: a book opened is Normal). */
@@ -497,14 +499,15 @@ function moveTo(to: number): void {
 
 /**
  * The box over the page: what the book is doing ("Opening ...", "Reading
- * ..."), or "Starting the sound" while it is to play and no sound has
- * come - said once it has lasted WAIT_SHOWN_MS, gone at once.
+ * ..."), "Starting the sound" while it is to play and no sound has come, or -
+ * once some has - "Streaming audio..." (a step past what is here) - said once it has lasted WAIT_SHOWN_MS, gone at once.
  */
 function wait(): void {
   const s = book.current;
+  begun = isOpen && (begun || sound.current.moving);
   const words = !isOpen || s.problem ? '' : s.busy ? s.busy :
     s.playing && dry.waiting && copy ? 'Waiting for ' + shownName(copy.server) :
-    s.playing && !sound.current.moving ? 'Starting the sound' : '';
+    s.playing && !sound.current.moving ? (begun ? 'Streaming audio...' : 'Starting the sound') : '';
   if (words === waitWords) {
     return;
   }
@@ -764,6 +767,7 @@ function playPause(): void {
 function readFrom(from: Copy, title: string): void {
   copy = from;
   session = from.server.session;
+  begun = false;
   dry.url = '';
   dry.waiting = false;
   cutAt = -1;
@@ -809,8 +813,9 @@ function soundGone(why: string): void {
   dry.waiting = false;
   wait();
   closeOver(layer);
-  goneBox = openBox(noNetwork() ? 'No network' : name + ' has gone', 'Your place in the book is kept.  Carry on reads it ' +
-    'from another server that has it, or from ' + name + ' when it is back.',
+  goneBox = openBox(copy.server.usb ? 'The USB stick is not in the TV' : noNetwork() ? 'No network' : name + ' has gone',
+    'Your place in the book is kept.  Carry on reads it ' + (copy.server.usb ? 'when the stick is back.' :
+      'from another server that has it, or from ' + name + ' when it is back.'),
     [{label: 'Carry on', run: carryOn}, {label: 'Close'}]);
   goneBox.onClosed = () => {
     goneBox = null;

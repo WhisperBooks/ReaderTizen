@@ -39,7 +39,7 @@ config.xml asks for Tizen 5.5.
 | `privilege/productinfo` | The model, for the log and About |
 | `background-support="disable"` | Left for another app, the reader stops: it pauses, and stays paused |
 
-| `privilege/filesystem.read`, `filesystem.write`, `externalstorage` | A USB stick (8). Zip 06, to look at one; `write` is there because Samsung's page wants it for hearing that a stick comes - nothing is written |
+| `privilege/filesystem.read`, `filesystem.write`, `externalstorage` | A USB stick (8); `write` because Samsung's page wants it for hearing that a stick comes - nothing is written |
 
 All seven privileges are PUBLIC ones (the last three: tizen.org/privilege, read
 2026-12-28): no partner certificate. The version is
@@ -110,9 +110,15 @@ does not. The Public library sends the headers: it reads either way.
   3.1 s, 1.6 on average. TO SEE: the .m4b of an audiobook.
 - SO THE FILES ARE FED, ONE BEHIND THE OTHER (zip 05; Feed.ts, Mp3.ts): MediaSource
   with audio/mpeg, whose pieces have no times of their own. In Chrome the clock
-  stands still for 9 ms at a join, over a slow link too. TO SEE: whether this TV
-  takes audio/mpeg so. If not, the log says "this TV takes no pieces of audio/mpeg"
-  or "is not to be fed", and it is as in 1.0.4.
+  stands still for 9 ms at a join, over a slow link too. SEEN (1.0.6, 2026-12-28
+  23:28): the TV takes audio/mpeg so; three joins, "no noticeable gaps" (his word);
+  the first sound after 2.1 s. An .m4b of 10 hours: 1.3 s.
+- THE ELEMENT TAKES NO SEEK PAST ITS DURATION, and a source's grows only with what it
+  is given: Right held in a file that had gone on behind another ran past that, the
+  element said "ended", and the box said that the panel had gone (1.0.6, twice).
+  Since zip 07 the duration is set to the file's own end at the join (Feed.reach).
+- The second piece came too late once (1.0.6: a stop of 0.8 s at 4 s): pieces of 4, 8,
+  16, then 20 s since zip 07.
 - A place in an .mp3 is reckoned: true to 0.03 s at an even rate; at a changing one by
   its header's hundred marks (4 s out in a made file that changes as much as it can).
 - THE TV FETCHES FAR AHEAD, SEEN: the panel's plug pulled with some 66 s played,
@@ -140,7 +146,8 @@ does not. The Public library sends the headers: it reads either way.
 - THE ELEMENT KEEPS AN OLD ADDRESS (the PicoPanel's log of the same evening): the
   session had lapsed (600 s without a call), the paused element asked for more by the
   old /slice address and was refused, 401. Since zip 05 a paused sound is given its
-  new address at the same place (Sound.renew); one that is fed asks by the
+  new address at the same place (Sound.renew; SEEN: off for 11.5 minutes, back paused at
+  the same place with no menu, Play went on); one that is fed asks by the
   reader's own calls and needs none.
 
 ## 6. The icon
@@ -181,5 +188,22 @@ docs.tizen.org's Filesystem API for TV 5.5.
 - externalstorage is a "privacy" privilege: the user may be asked (`tizen.ppm`).
 - THE FORMAT: a Samsung manual for a newer set says FAT, exFAT and NTFS; an older support
   page says exFAT only for QLED and SUHD sets. The owner's stick is 64 GB, exFAT.
-- TO SEE (zip 06's "usb:" lines in the log): whether the stick is there and may be
-  read; how fast; whether the player and a page's own call take a file's address.
+- SEEN (1.0.6, 2026-12-28 23:24, that stick; zip 06's look, taken out in 07): it is
+  "removable_sda1", EXTERNAL, MOUNTED; exFAT is read; nobody is asked for leave (no
+  `tizen.ppm`). 355 names in 25 folders listed in 0.3 s. toURI gives
+  file:///opt/media/USBDriveA1/...
+- HOW FAST: 16 pieces of 1 MB through a FileHandle 1.4 to 2.0 MB/s (a book wants 0.02);
+  16 KB anywhere 11 to 52 ms - quicker than a panel's. A book opened in 0.1 to 0.2 s.
+- BY ITS ADDRESS the player takes a file: a 623 MB .m4b after 6.0 s, a small .mp3 0.8 s.
+  A page's own call with a Range gets just that: 1000 bytes in 9 to 31 ms.
+- The stick is REMOVED and MOUNTED again when the TV has been off.
+- So a stick's books can be read by the reader's own readers and fed as a panel's are.
+- THE LIBRARY USB (zip 08; Stick.ts, Servers.ts): a folder's files with their sizes by the
+  older call, `resolve(path)` then `listFiles` (deprecated since 5.0: the newer
+  `listDirectory` gives names alone). TO SEE: that this TV has it - else each book's file
+  is opened for its size, 11 to 60 ms each, and the log says so.
+- Where a book's sound lies inside an .epub there is no address for it: it is fed, or -
+  a kind the player takes no pieces of - read whole first.
+- THE TV'S OWN USB BROWSER comes up when a new stick is put in (the owner, 2026-12-29
+  00:24; not for one it has had). TO SEE: whether it comes over the reader too - which
+  would then be hidden, and pause.

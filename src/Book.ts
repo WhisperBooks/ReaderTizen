@@ -34,6 +34,7 @@ import {
 } from './Epub';
 import {CallFailed} from './Books';
 import {log, tidy} from './Log';
+import {NO_ADDRESS} from './Feed';
 import {Sound, soundFile, SoundState} from './Sound';
 import {Slicer} from './Slice';
 import {ReadAt} from './Zip';
@@ -668,7 +669,9 @@ export class Book implements OpenBook {
           const readAt = this.readAt;
           if (readAt) {
             const from = offset;
-            this.sound.know(url, soundFile(this.fileKey + ' ' + from, entry.size, (at, length) => readAt(from + at, length)));
+            this.sound.know(url, soundFile(this.fileKey + ' ' + from, entry.size, (at, length) => readAt(from + at, length),
+              // (one with no address is to be fed, an .mp3 too)
+              url.indexOf(NO_ADDRESS) === 0 && /\.mp3$/i.test(audio)));
           }
           log(`sound: ${audio} at ${offset}, ${(entry.size / 1048576).toFixed(1)} MB`);
         } else {

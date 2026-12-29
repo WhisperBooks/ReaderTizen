@@ -205,7 +205,8 @@ export async function pruneCovers(books: Book[]): Promise<void> {
     request.onsuccess = () => {
       let gone = 0;
       for (const key of request.result) {
-        if (typeof key === 'string' && !mine['$' + key]) {
+        // (a stick's: it may only not be in the TV now)
+        if (typeof key === 'string' && !mine['$' + key] && key.indexOf('stick-') !== 0) {
           store.delete(key);
           gone++;
         }

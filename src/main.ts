@@ -17,7 +17,6 @@ import {libraryShown, onServersChanged, startServers, theServers, tryAddress} fr
 import {isAddress, load} from './Store';
 import {applyTheme, themeName, themesRevision} from './Themes';
 import {askTv, takeKeys} from './Tv';
-import {startUsbLook} from './UsbLook';
 import {listenForKeys} from './Ui';
 import {VERSION} from './Version';
 
@@ -116,7 +115,6 @@ async function start(): Promise<void> {
   startPage(words);
   startServers(tv.address);
   startBooks();
-  startUsbLook();
   // a computer has no TV to tell the network: the page's address may name a BookManager (?bm=10.0.0.20:47821)
   const m = /[?&]bm=(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?/.exec(window.location.search);
   if (m && isAddress(m[1])) {

@@ -4,8 +4,8 @@ epubunum's reader for Samsung TVs (Tizen): read-along books (EPUB 3 with
 media overlays) streamed from a server on the home network - the headless
 [fpcBookManager](https://github.com/WhisperBooks/fpcBookManager) (0.0.82 or
 later) or a [PicoPanel](https://github.com/WhisperBooks/PicoPanel) (build
-117 or later) - and from the Public library on the web, read aloud with
-each word lit as it is spoken. Audiobooks too (.m4b, .m4a, .mp3): their cover,
+117 or later) -, from the Public library on the web, or read from a USB stick in
+the TV; read aloud with each word lit as it is spoken. Audiobooks too (.m4b, .m4a, .mp3): their cover,
 chapters and place on the screen.
 
 It speaks LINK 3 (Epubunum's `notes/Link-protocol.md` and
@@ -22,7 +22,8 @@ Samsung's put in (`src/Tv.ts`).
 **Run on the owner's TV (2026-12-28, Tizen 8.0):** the Public library, a
 PicoPanel paired, a book played from it, the panel gone and back; the speeds, the
 play and channel keys, a 9 hour book 3 s after it is asked for. Audiobooks,
-four hours of one at a stretch; its files joined without a silence (zip 05) not yet.
+four hours of one at a stretch, its files joined without a silence. The library
+USB (zip 08) not yet.
 
 ## Putting it on a TV
 
@@ -59,6 +60,12 @@ folder are one book, each a chapter, when their names begin with a number or
 differ only in their numbers. An audiobook and a read-along book of the same
 name both show: the audiobook has headphones on its cover.
 
+## Books on a USB stick
+
+The menu's Select library, USB: .epub, .m4b and .m4a files anywhere on a stick in the
+TV, and folders of .mp3 files. No server, no pairing, no network. The TV reads FAT32
+and exFAT (the owner's: 64 GB, exFAT). Nothing is written on the stick.
+
 ## A TV that goes off by itself
 
 A Samsung TV turns itself off some hours after the last key of its remote, a book
@@ -77,7 +84,7 @@ Never by itself.
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

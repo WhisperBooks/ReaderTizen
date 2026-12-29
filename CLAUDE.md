@@ -78,11 +78,12 @@ the panel's plug pulled and Carry on. His Mac mini's and Pi 5's bookmanagerd are
 0.0.74 and 0.0.81 - link 2, "needs updating" - and stay so for the LG until
 ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 (Tizen.md 5). 1.0.4 RAN TOO: four hours of an audiobook, until the TV put itself off.
+1.0.6 RAN TOO: the files joined, the sleep, the mark, the stick read.
 
 ## Next
 
-1. Zip 05 on the TV: Tizen.md 5's TO SEE - whether it takes an .mp3 fed. Zip 06: 8's;
-   src/UsbLook.ts is taken out when it has answered.
+1. Zip 08 on the TV: the library USB; and 07's: Right held through a long chapter of an
+   .mp3 book, on into the next.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
@@ -93,9 +94,6 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
   and an LG's sent the same).
 - AUDIOBOOKS: the 10 s and the chapters on the arrows are Epubunum's
   ui-audio-only.md's. The mark on the cover (zip 05, his "mark"): headphones, bottom right.
-- BOOKS FROM A USB STICK IN THE TV (21:44: "can this be used for storage?"): zip 06
-  looks at one; then his to say whether and how (its own library beside Public and
-  Private?).
 - Carry on takes a copy of the same identifier and title only: another
   EDITION of the book has another place.
 
@@ -107,6 +105,7 @@ ReaderWebOS has link 3. 1.0.3 RAN TOO: a 9 hour book 3.5 s from asking to sound
 - ReaderWebOS, from zip 03: a long sound fed (Feed.ts, Mp4.ts, Sound.ts) - once this
   TV has run it, and the LG's MediaSource is looked at. The TV has (1.0.3).
 - ReaderWebOS, from zip 04: audiobooks. From zip 05: Sound.renew (the old address).
+- Epubunum, notes/reader-menu.md and ui-design-1.md: the library USB under Public.
 - Epubunum, notes/ui-audio-only.md 10: the mark on an audiobook's cover, answered here.
 - Epubunum, notes/ui-audio-only.md 8 - 9: this reader's column; that bookmanagerd and
   the PicoPanel list .m4b and .mp3 files now (its 9.4 says none does).
@@ -278,4 +277,40 @@ src/main.ts; NEW: src/UsbLook.ts.
   later, leave refused, a broken file.
 - NOT KNOWN UNTIL THE TV: Tizen.md 8.
 
-Last number used: 6
+## Zip 07 (on top of zip 06): Right held past what the player has
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/Feed.ts,
+src/Page.ts, src/main.ts; GONE: src/UsbLook.ts (to be deleted by hand).
+- THE OWNER 2026-12-28 23:50, of 1.0.6: no gaps; Right held: "it says PicoPanel has gone
+  away (it hasn't)"; "Starting the sound" while it reads more is "not accurate"; the
+  sleep, The Hobbit and the headphones fine.
+- Feed.reach, and the pieces' lengths: Tizen.md 5.
+- "Getting more of the sound" once some of the open book was heard.
+- SEEN HERE: over a slow link, Right held 8 s in a book's second file: 1.0.6 stuck at 49 s
+  of it, 1.0.7 at 13:26 and playing (Chrome does not say "ended" there, the TV did).
+  The tests of 02, 04 and 05.
+- NOT KNOWN UNTIL THE TV: the same with its remote.
+
+## Zip 08 (on top of zip 07): the library USB
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md,
+src/AudioBook.ts, Book.ts, Books.ts, Covers.ts, Feed.ts, Folders.ts, Library.ts,
+MenuBox.ts, Page.ts, Servers.ts, Sound.ts, Tv.ts; NEW: src/Stick.ts.
+- THE OWNER 2026-12-29 00:16: "USB can be it's own Library type below public. If there is no
+  USB or no books then shown it anyway [...] selecting it with nothing present should
+  tell the user to plug in a USB stick with epub, m4b or folders of mp3 files"; "Getting
+  more of the sound" - "Streaming audio..." is better.
+- Servers.ts: USB is one more Server (`usb`), each stick a Library in it, so that the
+  books, covers, shelf and page read it as they do a panel. Asked for only while it is
+  shown; the TV tells when a stick comes or goes.
+- Feed.NO_ADDRESS: a part of a file has no address; Sound.giveFile reads it whole when it
+  cannot be fed.
+- Folders.ts: "Clown Town [01] - Opening Credits.mp3" and its like are one book; a year in
+  front ("1984.mp3", "2001.mp3") is no chapter's number, in a folder too.
+- SEEN HERE, against a stand-in for the TV's files in Chrome: no stick, one put in, taken
+  out, out and in again in one breath; taken out while a book plays, Carry on; leave
+  refused; no older call; a player that takes no pieces; each kind of book; the
+  tests of 02, 04 and 05.
+- NOT KNOWN UNTIL THE TV: Tizen.md 8.
+
+Last number used: 8

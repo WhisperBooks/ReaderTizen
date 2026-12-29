@@ -52,8 +52,8 @@ import {log} from './Log';
 import {onCloseBoxes} from './LinkPanel';
 import {openMenu} from './MenuBox';
 import {lastOpened, openBook, pageOpen} from './Page';
-import {allBooks, libraryKey, libraryShown, noNetwork, onServersChanged, shownName, sourceName, theLook, thePublic,
-  theServers, walledOff} from './Servers';
+import {allBooks, LIBRARY_NAMES, libraryKey, libraryShown, noNetwork, onServersChanged, shownName, sourceName,
+  theLook, thePublic, theServers, theUsb, walledOff} from './Servers';
 import {sayEnd} from './LogSend';
 import {Entry, theShelf} from './Shelf';
 import {exitReader} from './Tv';
@@ -155,7 +155,7 @@ function mb(bytes: number): string {
  */
 function titleWords(): string {
   const away = books.filter((b) => !b.available).length;
-  return 'Library : ' + (libraryShown() === 'public' ? 'Public' : 'Private') + ' - ' + books.length + (books.length === 1 ? ' Book' : ' Books') +
+  return 'Library : ' + LIBRARY_NAMES[libraryShown()] + ' - ' + books.length + (books.length === 1 ? ' Book' : ' Books') +
     (away ? ' (' + away + ' unavailable)' : '');
 }
 
@@ -165,6 +165,11 @@ function titleWords(): string {
  * @returns the words.
  */
 function statusWords(): string {
+  if (libraryShown() === 'usb') {
+    // (a stick wants no network)
+    const now = theReading();
+    return now.server === theUsb() && !getting ? 'Reading new books from the USB stick: ' + now.n + ' of ' + now.total : '';
+  }
   // (the TV itself has no network: that is what is said, not a library "not answering" - zip 40)
   if (noNetwork()) {
     return 'No network';
@@ -206,6 +211,14 @@ function statusWords(): string {
  * @returns the words.
  */
 function emptyWords(): string {
+  if (libraryShown() === 'usb') {
+    const usb = theUsb();
+    const what = '.epub books, .m4b audiobooks or folders of .mp3 files';
+    return usb.note === 'looking' || !usb.checkedAt ? 'Looking for books on the USB stick ...' :
+      usb.note ? 'This TV does not let the reader read the USB stick: ' + usb.note + '.' :
+      usb.libraries.length ? 'No books were found on the USB stick.  Put ' + what + ' on it.' :
+      'Plug in a USB stick with ' + what + ' on it.';
+  }
   if (noNetwork()) {
     return 'No network: this TV is not connected.  The books come as soon as it is.';
   }
@@ -271,7 +284,7 @@ function thisBook(entry: Entry): void {
     (entry.problem ? ' (' + entry.problem + ')' : ' (unavailable)'));
   openBox(entry.title, (entry.author ? 'By ' + entry.author + '.  ' : '') + 'From ' + from.join(', ') + ', ' +
     mb(book.size) +
-    (entry.available ? '.' : ' - unavailable now: ' + (noNetwork() ? 'this TV has no network' :
+    (entry.available ? '.' : ' - unavailable now: ' + (book.server.usb ? 'the USB stick is not in the TV' : noNetwork() ? 'this TV has no network' :
       book.server.state === 'books' ? shownName(book.server) + ' does not have its library now' :
       shownName(book.server) + ' is ' + book.server.state) + '.') +
     (entry.problem === 'not a ZIP' ? '  ' + shownName(book.server) + ' does not have the whole of this book (yet).' :

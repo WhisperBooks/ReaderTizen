@@ -5,7 +5,10 @@
 // of one folder are put together as one book, a chapter each - as soon as
 // they are listed, by their names alone: those that begin with a number
 // ("01 - Arrakis.mp3"), else those alike but for their numbers ("Dune
-// 01.mp3"). In the library's own folder, above all others, only the second:
+// 01.mp3"), else those that begin alike up to a number written as a chapter's
+// is ("Clown Town [01] - Opening Credits.mp3"; zip 08) - in brackets or with a 0
+// in front, and no file as long as a book: "Slough House 1 - Slow Horses.mp3" is
+// one. In the library's own folder, above all others, only the second:
 // a "1984.mp3" there is a book.
 //
 // NOT DONE, as the Delphi reader does by the album's tag: files of a folder
@@ -18,6 +21,13 @@ import {Book} from './Servers';
 
 /** A folder that is a part of a book, not its name: "Disc 1", "CD 2", "Part 3", "MP3". */
 const DISC = /^(dis[ck]|cd|part)?[ ._-]*\d+$|^(mp3|audio)$/i;
+
+/** A chapter's number in front: "1984.mp3" and "2001.mp3" are books, in a folder too. */
+const LEADING = /^(\d{1,3}(?!\d)|0\d+)/;
+/** A chapter's number after the words all begin with. */
+const NUMBERED = /^(\D*[^\d\s])[ _.-]*([[(]\d+[\])]|0\d+)/;
+/** A file larger than this is no chapter, bytes (over an hour at 128 kbit/s). */
+const CHAPTER_MOST = 80 * 1048576;
 
 /**
  * Two names compared, their numbers as numbers: 2 before 10.
@@ -69,6 +79,15 @@ export function audioKey(path: string): string {
  */
 export function joinParts(files: Book[]): Book[] {
   const groups: Record<string, Book[]> = {};
+  // What a folder's names begin with before such a number: 1 = its files are chapters, 2 = one is as long as a book.
+  const begin: Record<string, number> = {};
+  for (const file of files) {
+    const m = /\.mp3$/i.test(file.name) ? NUMBERED.exec(file.name) : null;
+    if (m) {
+      const key = '$' + file.path.substring(0, file.path.length - file.name.length) + '\n' + m[1].toLowerCase();
+      begin[key] = Math.max(begin[key] || 1, file.size > CHAPTER_MOST ? 2 : 1);
+    }
+  }
   const groupOf = files.map((file): string => {
     if (!/\.mp3$/i.test(file.name)) {
       return '';
@@ -77,8 +96,14 @@ export function joinParts(files: Book[]): Book[] {
     const alike = file.name.toLowerCase().replace(/\.mp3$/, '').replace(/ /g, '').replace(/\d+/g, '#');
     // (the $: a folder's name is kept apart from an object's own names)
     const inFolder = !!folder.replace(/\//g, '');
-    const key = /^\d/.test(file.name) && inFolder ? '$' + folder + '\n#' :
-      alike.indexOf('#') >= 0 && (inFolder || alike !== '#') ? '$' + folder + '\n' + alike : '';
+    const key = LEADING.test(file.name) && inFolder ? '$' + folder + '\n#' :
+      alike.indexOf('#') >= 0 && alike !== '#' ? '$' + folder + '\n' + alike : '';
+    const numbered = inFolder && !/^\d/.test(file.name) ? NUMBERED.exec(file.name) : null;
+    if (numbered && begin['$' + folder + '\n' + numbered[1].toLowerCase()] === 1) {
+      const by = '$' + folder + '\n' + numbered[1].toLowerCase() + '\n[#';
+      (groups[by] || (groups[by] = [])).push(file);
+      return by;
+    }
     if (key) {
       (groups[key] || (groups[key] = [])).push(file);
     }
@@ -106,7 +131,7 @@ export function joinParts(files: Book[]): Book[] {
       server: first.server, library: first.library, path: first.path, name: first.name, size: first.size,
       title: folders.length ? folders[folders.length - 1].replace(/_+/g, ' ').trim() :
         first.title.replace(/[\s\d.-]+$/, '') || first.title,
-      modified: first.modified + ' ' + parts.length + ' files ' + sum, parts: parts
+      modified: (first.modified + ' ' + parts.length + ' files ' + sum).trim(), parts: parts
     });
   });
   return out;
