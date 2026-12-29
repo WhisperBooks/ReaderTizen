@@ -199,7 +199,8 @@ const listeners: (() => void)[] = [];
  * @returns the key.
  */
 function keyOf(book: Book): string {
-  return sourceKey(book);
+  // (two sticks may each have a file of the same path: they share a library in the key - Servers.ts, keyId)
+  return sourceKey(book) + (book.server.usb ? ' ' + book.size + ' ' + book.modified : '');
 }
 
 /**

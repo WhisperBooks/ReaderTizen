@@ -480,4 +480,18 @@ NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, app/css/reader.css, src/Men
 - With several pages the text's room is 16 lines on each (.boxtext.paged); a page holds 1200
   characters, not 1000. SEEN HERE in Chrome: the box and Next page at one place on every page.
 
-Last number used: 17
+## Zip 18 (on top of zip 17): a stick's books stay known when the TV renames the stick
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, src/Books.ts, Covers.ts, Servers.ts.
+- THE LONG TEST, 1.0.14, 2026-12-29: a book from the stick played from 16:51 without a key; the TV
+  went off 4 h after the last one. Its place kept: file 10 at 1466 s = 14419.6 s of the log (the
+  whole of what was heard, 3:59:59). On again 23:13, the reader opened by hand (the TV does not):
+  the book opened at that place, paused (zip 11 SEEN); play: sound after 1.5 s.
+- THE STICK WAS removable_sda1 AND CAME BACK AS removable_sdb1. The details, the covers and when a
+  book came were kept under that name: 24 books read again (10.9 s), 23 covers made again.
+  Servers.ts keyId: "stick-any" for every stick; Books.ts adds the size and date. Once more they are
+  read at the first start of this version. Places and bookmarks were never under that name.
+- ALSO THERE: missed checks of "Pi5" and "PicoPanel-c91c" in the same minutes, the computer's log
+  with them (3944 - 3945 s, 13040 - 13045 s) - three machines at once; the cause NOT KNOWN.
+
+Last number used: 18

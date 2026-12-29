@@ -298,13 +298,25 @@ export function sourceName(server: Server, library: Library | null): string {
 }
 
 /**
+ * The library a book's keys name: a stick's is the same for every stick.
+ * The TV names a stick anew when it is found again (removable_sda1 before
+ * the night, removable_sdb1 after it - the log of 2026-12-29 23:14): under
+ * that name everything kept of its books was lost to it (zip 18).
+ * @param book the book.
+ * @returns the library's id for a key.
+ */
+function keyId(book: Book): string {
+  return !book.library ? book.server.id : book.server.usb ? 'stick-any' : book.library.id;
+}
+
+/**
  * What a book is kept by wherever its card is: its library and its path
  * (a Public book: "public" and its path).
  * @param book the book.
  * @returns the key.
  */
 export function libraryKey(book: Book): string {
-  return (book.library ? book.library.id : book.server.id) + ' ' + book.path;
+  return keyId(book) + ' ' + book.path;
 }
 
 /**
@@ -313,7 +325,7 @@ export function libraryKey(book: Book): string {
  * @returns the key.
  */
 export function sourceKey(book: Book): string {
-  return (book.library ? book.library.id + '@' : '') + book.server.id + ' ' + book.path;
+  return (book.library ? keyId(book) + '@' : '') + book.server.id + ' ' + book.path;
 }
 
 /**

@@ -211,7 +211,8 @@ export async function pruneCovers(books: Book[]): Promise<void> {
       let gone = 0;
       for (const key of request.result) {
         // (a stick's: it may only not be in the TV now)
-        if (typeof key === 'string' && !mine['$' + key] && key.indexOf('stick-') !== 0) {
+        // (under the TV's own name for it - before zip 18 - it is found no more)
+        if (typeof key === 'string' && !mine['$' + key] && key.indexOf('stick-any ') !== 0) {
           store.delete(key);
           gone++;
         }
