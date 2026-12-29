@@ -37,6 +37,10 @@ export interface Item {
 
 /** How long OK or the pointer's button is down before it is a hold, ms. */
 const HOLD_MS = 600;
+/** OK down this long was held, not pressed, ms: what comes just after it is looked at (BOUNCE_MS). */
+const HELD_MS = 500;
+/** OK down again within this of a held OK's coming up is that same hold, ms (a deliberate press after a hold comes later). */
+const BOUNCE_MS = 500;
 
 /**
  * An element.
@@ -385,6 +389,46 @@ export function listenForKeys(onAny: (code: number, e: KeyboardEvent) => void): 
     if (stray && codeOf(e) === stray) {
       stray = 0;
       e.stopImmediatePropagation();
+    }
+  }, true);
+  // A HELD OK BOUNCES (zip 12; the owner, 2026-12-29 09:45: "once in a while it will bounce causing the book to
+  // open (the first menu option)"): the TV says "up" and "down" again in the middle of one hold, and the second
+  // "down" chose the first row of the menu the hold had opened. So OK down again just after a HELD OK came up is
+  // the same hold going on, whatever is on the screen by then. Two quick presses are two: neither was held.
+  let downAt = 0;
+  let upAt = 0;
+  let wasHeld = false;
+  let bounced = false;
+  document.addEventListener('keydown', (e) => {
+    if (codeOf(e) !== KEY.OK) {
+      wasHeld = bounced = false;
+      return;
+    }
+    const now = Date.now();
+    if (!e.repeat) {
+      if (wasHeld && now - upAt < BOUNCE_MS) {
+        bounced = true;
+        log('key: OK down again ' + (now - upAt) + ' ms after a hold - the same hold, not taken');
+      } else {
+        bounced = wasHeld = false;
+        downAt = now;
+      }
+    }
+    if (bounced) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (codeOf(e) !== KEY.OK) {
+      return;
+    }
+    upAt = Date.now();
+    if (bounced) {
+      bounced = false;
+      e.stopImmediatePropagation();
+    } else {
+      wasHeld = upAt - downAt >= HELD_MS;
     }
   }, true);
   document.addEventListener('visibilitychange', () => {

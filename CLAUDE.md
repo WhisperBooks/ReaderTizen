@@ -88,13 +88,17 @@ the log's lines went on reaching his PC meanwhile, so the TV's own network was t
 start, then no more in 4 hours. Both silences came soon after an INSTALL, none at the
 plain start of 08:29: a pattern, not a cause; its own log of 01:56:55 was asked for. The
 bookmarks: not told of yet.
+1.0.11 RAN TOO (09:41): after an install the open book was opened again, paused, 1.3 s after the
+start; Bedtime by the menu; Right held on an .mp3 book through a file's end into the next.
+"Cover titles are fine" (his word, 09:01).
 
 ## Next
 
-1. Zip 11 on the TV, a night: the book opened again, paused; from the USB stick, if he can (the
-   first night's was the PicoPanel's). Zip 10's bookmarks. Still to be told of: a stick pulled out while a book plays, one put in while
-   the reader is open; 07's: Right held through a long chapter of an
-   .mp3 book, on into the next.
+1. Zip 13 on the TV with a PicoPanel that knows /playing (its session builds it: not there yet).
+   Zip 12's: OK held, many times, with both his remotes (the plain one the TV came with; a
+   Smart Remote due 2026-12-29). A night with the USB stick: the book opened again, paused
+   (after an install it was: 1.0.11). Zip 10's bookmarks. A stick pulled out while a book
+   plays, one put in while the reader is open.
 2. A time limit on "Starting the sound" (ReaderWebOS's "Next 1").
 3. The store (Tizen.md 7): the application's ids, its icons and pictures.
 
@@ -102,7 +106,7 @@ bookmarks: not told of yet.
 
 - THE READ-ALONG BOOKS' ADVANCED FEATURES ON AUDIOBOOKS (the owner, 2026-12-29 00:44:
   "Reading mode (Bedtime) etc [...] this does, however, need some thought"): Bedtime and Recall
-  are there since zip 04 (Reading, Reading mode; SEEN in Chrome, not told of on the TV).
+  are there since zip 04 (Reading, Reading mode; Bedtime run on the TV, 1.0.11).
   Offered and not answered: a few seconds back after a pause, more after a night; the screen
   darker in Bedtime; from an audiobook to its read-along copy at the same place.
 - BOOKMARKS (zip 10): that Add bookmark is in the menu, and that they stay on this TV, are mine:
@@ -133,6 +137,9 @@ bookmarks: not told of yet.
   map: Samsung TVs - WhisperBooks/ReaderTizen, link 3, built.
 - fpcBookManager and PicoPanel: the cross-origin headers, ONLY if the TV's
   log asks for them.
+- EPUBUNUM, notes/Link-protocol.md: POST /playing (zip 13) - the PicoPanel's session means to add it.
+- READERWEBOS and Epubunum's ui-design-1.md: the chosen cover's title and author (zip 09; he likes them);
+  the bounce of a held OK (zip 12), if its remote has it.
 - READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
 
 ## Zip 01 (on top of the empty repository): the reader
@@ -388,4 +395,32 @@ Library.ts, MenuBox.ts, Page.ts, main.ts; NEW: src/Resume.ts.
   server that answers late.
 - Bedtime is not taken up again: a book opened is Normal (ui-design-3.md 6b, a).
 
-Last number used: 11
+## Zip 12 (on top of zip 11): a held OK that bounces
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/Ui.ts.
+- THE OWNER 2026-12-29 09:45: "On HOLDING OK on cover the menu opens but once in a while it will
+  bounce causing the book to open (the first menu option) - this [...] seems to happen on any
+  menu once in a while". OK down within 500 ms of a HELD OK (500 ms or more) coming up is the
+  same hold: not taken, and the log says how long the gap was.
+- SEEN HERE in Chrome: gaps of 30, 150 and 350 ms opened the book in 1.0.8 and do not now; two
+  quick presses are still two.
+- NOT CURED: a bounce BEFORE the 0.6 s is a short press, and opens the book. Told of, then looked at.
+
+## Zip 13 (on top of zip 12): the server is told what is heard
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/MenuBox.ts,
+Page.ts, Servers.ts; NEW: src/Playing.ts.
+- WHY: the sound is fetched by /book pieces, minutes ahead; the PicoPanel (its 119) works out from
+  them that a book plays, and cannot see a pause, a stop or a book's last minutes. THE OWNER
+  2026-12-29 09:59: "Maybe we could send that info back to PicoPanel (or others)?"
+- THE CALL, agreed with the PicoPanel's session through him: POST
+  /playing?library=L&path=P&state=playing|paused|stopped, signed as the others (12b), no body. At a
+  change and every 30 s while a book is open, playing or paused; `path` the file heard; "stopped" at
+  Back, Exit, and an audiobook's end. One at a time, the newest word. Nothing waits for it.
+- An error but 401, 409, 429, 503 or a 404 "no such book": the server does not know it - not asked
+  again in that session. No answer: said again at the next 30 s.
+- Never to the Public library, nor for a stick.
+- SEEN HERE in Chrome: bookmanagerd 0.0.82 answers 404 and is asked once; a stand-in that takes it was
+  told each step, each proof good.
+
+Last number used: 13

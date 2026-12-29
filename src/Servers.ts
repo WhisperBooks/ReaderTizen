@@ -972,6 +972,41 @@ function knownAway(server: Server): boolean {
   return !server.web && !server.usb && server.fails >= 2 && (server.state === 'not answering' || server.state === 'not on the network');
 }
 
+/** The servers that do not know /playing: a server's id -> the session it said so in (asked again in its next). */
+const noPlaying: Record<string, string> = {};
+/** The servers that took it, for the log: said once. */
+const tookPlaying: Record<string, boolean> = {};
+
+/**
+ * Tells a book's server what is heard of it (Playing.ts): POST /playing. Never fails, and nothing here goes by it.
+ * @param book the file heard.
+ * @param state 'playing', 'paused' or 'stopped'.
+ * @param timeoutMs how long the server is given.
+ */
+export async function sayPlaying(book: Book, state: string, timeoutMs: number): Promise<void> {
+  const server = book.server;
+  if (server.web || server.usb || !server.token || !server.session || !book.library || knownAway(server) ||
+      noPlaying[server.id] === server.session) {
+    return;
+  }
+  try {
+    const answer = await call(server, readerId, 'POST', '/playing', [['library', book.library.id], ['path', book.path],
+      ['state', state]], {timeoutMs: timeoutMs});
+    if (answer.status === 200) {
+      if (!tookPlaying[server.id]) {
+        tookPlaying[server.id] = true;
+        log('playing: "' + shownName(server) + '" is told what is heard');
+      }
+    } else if (answer.status >= 400 && answer.status !== 401 && answer.status !== 409 && answer.status !== 429 &&
+        answer.status !== 503 && tidy(jsonOf(answer).error).indexOf('no such book') < 0) {
+      noPlaying[server.id] = server.session;
+      log('playing: "' + shownName(server) + '" does not know the call (HTTP ' + answer.status + ') - not told in this session');
+    }
+  } catch (e) {
+    log('playing: ' + tidy(String(e)));
+  }
+}
+
 /**
  * Bytes of a book by a signed call: GET /book with offset and length
  * (Link-protocol 5; a reader asks 512 KiB at most at a time - 7).

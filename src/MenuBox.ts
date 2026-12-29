@@ -22,6 +22,7 @@ import {closeOverLibrary, openLinkPanel} from './LinkPanel';
 import {LIBRARY_NAMES, libraryShown, showLibrary, theServers} from './Servers';
 import {log} from './Log';
 import {sayEnd} from './LogSend';
+import {sayStopped} from './Playing';
 import {noteLeft} from './Resume';
 import {
   bigBook, columnsSetting, libraryOrder, showUnavailable, stepBigBook, stepColumns, stepOrder, stepUnavailable
@@ -428,7 +429,7 @@ function commonRows(tv: string, inLibrary: boolean): Row[] {
         // the computer that takes the log is told first, then the reader ends
         noteLeft();
         keepNow();
-        void sayEnd().then(exitReader);
+        void Promise.all([sayStopped(), sayEnd()]).then(exitReader);
       }
     }
   ];

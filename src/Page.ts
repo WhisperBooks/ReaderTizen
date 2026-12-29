@@ -72,6 +72,7 @@ import {AudioBook, AudioPart} from './AudioBook';
 import {AudioScreen, timeText} from './AudioScreen';
 import {beginBedtime, marksOf, press} from './Bedtime';
 import {Book, BookState, OpenBook} from './Book';
+import {nowPlaying} from './Playing';
 import {noteLeft, noteOpen} from './Resume';
 import {addBookmark, Bookmark, bookmarksOf, removeBookmark} from './Bookmarks';
 import {audioIdentity, fileKey, isAudiobook, isPart, readAt} from './Books';
@@ -562,6 +563,7 @@ function show(s: BookState): void {
     }
   }
   wait();
+  tellPlaying(s);
   if (s.audio) {
     audioScreen.show(s, copy ? coverOf(copy) : '');
     return;
@@ -648,6 +650,21 @@ function whenWords(at: number): string {
 function showMode(): void {
   const last = bedtime ? marksOf(book.identityNow)[0] : null;
   modeEl.textContent = said ? said : !bedtime ? '' : 'Bedtime' + (last ? ' - marked ' + whenWords(last.at) : '');
+}
+
+/**
+ * Has the book's server told what is heard (Playing.ts).
+ * @param s the state.
+ */
+function tellPlaying(s: BookState): void {
+  if (!copy || (s.busy && !s.playing)) {
+    // (a chapter on its way: as it was)
+    return;
+  }
+  const parts = copy.parts || [copy];
+  // (an audiobook's place is "file:second"; at its end it is as closed)
+  const part = s.audio ? Number(book.placeNow().id.split(':')[0]) || 0 : 0;
+  nowPlaying(s.problem || (s.audio && !s.playing && s.progress > 0.999) ? null : parts[part] || copy, s.playing);
 }
 
 /**
@@ -1101,6 +1118,7 @@ function close(): void {
   const s = book.current;
   log('page: closed - "' + s.title + '" at ' + Math.floor(s.progress * 100) + '%');
   noteLeft();
+  nowPlaying(null, false);
   isOpen = false;
   copy = null;
   opened = null;

@@ -58,8 +58,11 @@ the TV's. Back HELD is the TV's Exit: it ends the app at once.
 - Back in the library asks "Exit epubunum?" - Samsung's Return key policy:
   from the home page it must show a popup, and only Yes ends the app.
 - SEEN: all 16 keys registered; the arrows, OK and digits came; a held arrow
-  repeats; Play / Pause and the channel key work (1.0.2, his word). TO SEE: OK
-  held on a cover.
+  repeats; Play / Pause and the channel key work (1.0.2, his word). OK held on
+  a cover opens its menu, OK held in Bedtime the page's (1.0.11).
+- OK HELD BOUNCES, once in a while (1.0.11, his word and the log: a cover's menu, and 0.54 s
+  later its first row chosen): taken as one hold since zip 12 (Ui.ts, BOUNCE_MS). TO SEE:
+  the log's "OK down again N ms after a hold", and whether 500 ms is enough.
 
 ## 4. The cross-origin rule - NOT HELD ON THE OWNER'S TV
 
@@ -148,6 +151,10 @@ does not. The Public library sends the headers: it reads either way.
   READER WAS NOT ALIVE when the TV was put on 2 h 31 min later: a new start, its splash
   and all. (After 11.5 minutes off it was.) Nothing in the log says when the TV ended
   it, or why. So since zip 11 a new start opens the book that was open, paused (Resume.ts).
+- WHAT A SERVER CAN COUNT ON when it is told what is heard (Playing.ts): the page does not
+  play hidden (it pauses, and says so as it goes); once hidden or off nothing more may come,
+  "stopped" least of all. So a server forgets a reader that has been silent. TO SEE: that
+  the "paused" of a TV going off gets out.
 - THE ELEMENT KEEPS AN OLD ADDRESS (the PicoPanel's log of the same evening): the
   session had lapsed (600 s without a call), the paused element asked for more by the
   old /slice address and was refused, 401. Since zip 05 a paused sound is given its
