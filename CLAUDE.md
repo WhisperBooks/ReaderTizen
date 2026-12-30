@@ -96,10 +96,11 @@ found every server at the first go - two Zero 2 Ws and the Mac mini not yet upda
 been "missing": both paired servers answered, so no look had begun by itself.
 1.0.19 RAN (07:01): Forget everything, all of it, "Restart was automatic"; the forgotten reader looked by itself and
 found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
+1.0.20 RAN (07:19): the refused book's log named its cause (zip 21); 27 .mp3 files fed before it.
 
 ## Next
 
-0. THE BOOK THAT WAS NOT FED (zip 20): "The Colour of Magic" from the FAT32 stick opened again, its log read.
+0. Zip 21: "The Colour of Magic" fed. Zip 20's look, begun by the panel.
 1. Zip 15's Technical details. A stick of NTFS (Tizen.md 10; FAT32 is seen).
    Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
    showed is not told of.
@@ -154,7 +155,8 @@ found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
 - READERWEBOS and Epubunum's ui-design-1.md: the chosen cover's title and author (zip 09; he likes them);
   the bounce of a held OK (zip 12), if its remote has it.
 - READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
-- READERWEBOS: the look begun by the panel (zip 20); once it is fed, a refusal for that file alone.
+- READERWEBOS: the look begun by the panel (zip 20); once it is fed, a refusal for that file alone,
+  and Mp4.ts's setup put right (zip 21).
 - EPUBUNUM, notes/ui-design-3.md 6 and reader-menu.md: developer mode and Forget everything are here too (zip 19).
 
 ## Zip 01 (on top of the empty repository): the reader
@@ -542,4 +544,16 @@ Mp3.ts, Mp4.ts, Servers.ts, Sound.ts.
   answering and a new one there; opened again at once, no second look; zip 19's tests.
 - NOT KNOWN UNTIL THE TV: the reason it gives.
 
-Last number used: 20
+## Zip 21 (on top of zip 20): an .m4b whose decoder's setup says more than it holds
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/Mp4.ts.
+- 1.0.20's LOG, 2026-12-30 07:21, "The Colour of Magic": "CHUNK_DEMUXER_ERROR_APPEND_FAILED ... stream parsing failed", given the
+  description; its setup is 1212, a usual one 1210. The bit more says that a core coder's delay, 14 bits, follows: the
+  setup ends there. The engine reads past its end and gives up.
+- Mp4.kindOf clears that bit in the description given, when the 14 bits are not there. A file with them is left as it is.
+- SEEN HERE in Chrome: a made .m4b with that one bit changed, the setup 2 bytes long: refused by 1.0.20 with the same words
+  and the same 596 bytes; fed now, at its place too. 1210, and 5-byte setups with and without the bit: as before.
+- Which other books have it is not known: the log says "put right as" of each when it is opened.
+- NOT KNOWN UNTIL THE TV: that book fed there.
+
+Last number used: 21

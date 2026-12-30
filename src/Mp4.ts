@@ -271,7 +271,7 @@ export class SoundIndex implements FedSound {
   }
 
   /**
-   * What the sound is, as the player is asked for it.
+   * What the sound is, as the player is asked for it. A fault in the decoder's setup is put right in the bytes given.
    * @param stsd the description's box.
    * @returns "mp4a.40.2" and its like, '' when it is not AAC plainly described.
    */
@@ -311,8 +311,20 @@ export class SoundIndex implements FedSound {
       return '';
     }
     // (its length is the byte before it: a few bytes)
-    this.setup = Array.from(stsd.subarray(at, at + Math.min(stsd[at - 1], 16))).map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
+    const length = Math.min(stsd[at - 1], 16);
+    // Its bytes in hex.
+    const inHex = (): string => Array.from(stsd.subarray(at, at + length)).map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
+    this.setup = inHex();
     const type = stsd[at] >> 3;
+    // A SETUP THAT SAYS MORE THAN IT HOLDS (zip 21; "The Colour of Magic", 1212 where 1210 is meant): plain AAC's 15th
+    // bit is "depends on a core coder", whose delay - 14 bits - must follow. Not there: the bit is wrong. The player's own reading
+    // of a file lets it pass, that of a piece does not. Put right in what the player is given; the file is not touched.
+    // (a rate written out, 15, has the bit elsewhere: left as it is)
+    const rate = (stsd[at] & 7) << 1 | stsd[at + 1] >> 7;
+    if (type === 2 && rate !== 15 && length >= 2 && length < 4 && stsd[at + 1] & 2) {
+      stsd[at + 1] &= ~2;
+      this.setup += ' put right as ' + inHex();
+    }
     return type === 2 || type === 5 || type === 29 ? 'mp4a.40.' + type : '';
   }
 

@@ -108,7 +108,8 @@ does not. The Public library sends the headers: it reads either way.
   minutes on into the next chapter; the player never said that it is full. His word:
   very quick, the word in step with the voice.
 - ONE .m4b REFUSED, SEEN (1.0.18, 2026-12-30): "The player did not take a piece", an index of 4.8 MB, 28703 s, 40 s after
-  one of 7.9 MB was fed. Not known why; since zip 20 the log says what the sound is and the element's reason.
+  one of 7.9 MB was fed. THE CAUSE, by 1.0.20's log: its decoder's
+  setup is 1212, a bit that promises 14 more which are not there; put right since zip 21 (Mp4.ts). By its address the TV plays it.
 - AN AUDIOBOOK of 26 .mp3 files, SEEN (1.0.4, 2026-12-28 17:13 - 21:13, from a
   PicoPanel at two bars, each file by its address): the first sound after 2.0 s;
   four hours, ten files, no break within one. THE SILENCE between two files: 0.8 to

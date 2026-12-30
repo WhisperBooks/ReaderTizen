@@ -3,7 +3,7 @@
      The version is the reader's: tools/build.js takes it from here.
      THE IDS: Samsung's Seller Office gives an application its own when it is
      registered - id and package are then changed to it, once, before publishing. -->
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://epubunum.com/reader" version="1.0.20" viewmodes="maximized">
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://epubunum.com/reader" version="1.0.21" viewmodes="maximized">
   <tizen:application id="epubunumtv.reader" package="epubunumtv" required_version="5.5"/>
   <tizen:profile name="tv-samsung"/>
   <name>epubunum</name>
