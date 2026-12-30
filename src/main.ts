@@ -7,6 +7,7 @@
 
 import {startBooks} from './Books';
 import {forgetIfAsked} from './Forget';
+import {startHomeRow} from './HomeRow';
 import {startKeep} from './Keep';
 import {startResume} from './Resume';
 import {libraryOnTop, openLibrary, setTvWords} from './Library';
@@ -121,6 +122,7 @@ async function start(): Promise<void> {
   startPage(words);
   startServers(tv.address);
   startBooks();
+  startHomeRow();
   // a computer has no TV to tell the network: the page's address may name a BookManager (?bm=10.0.0.20:47821)
   const m = /[?&]bm=(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::(\d{1,5}))?/.exec(window.location.search);
   if (m && isAddress(m[1])) {

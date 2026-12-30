@@ -33,6 +33,7 @@ import {keepScreen, stepKeepScreen} from './ScreenOn';
 import {BookInfo, InfoAsked, textPages} from './BookInfo';
 import {Details} from './Details';
 import {askForget, debugOn, turnDebug} from './Forget';
+import {sendRow} from './HomeRow';
 import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, Item, KEY, Layer, make, openLayer} from './Ui';
@@ -352,6 +353,16 @@ function openLookAndFeel(inLibrary: boolean): void {
   ], '');
 }
 
+/** Home screen row (developer mode, zip 22 - a test): which tiles are sent. */
+function openHomeRow(): void {
+  log('menu: Home screen row');
+  openRows('Home screen row', [
+    {label: 'Web picture only', run: () => void sendRow('web'), about: 'Try this one first'},
+    {label: 'Both pictures', run: () => void sendRow('both'), about: 'Ten minutes after the last one'},
+    {label: 'This TV\'s picture only', run: () => void sendRow('tv'), about: 'Ten minutes after the last one'}
+  ], '');
+}
+
 /**
  * Settings (reader-menu.md, "Submenu: Settings"): Look and Feel (in the
  * library - its book rows are the library's; a page's has the Theme),
@@ -366,6 +377,8 @@ function openSettings(inLibrary: boolean): void {
     about: inLibrary ? 'The library\'s order and layout, which books it shows, the theme' : 'The theme'
   }];
   const last: Row[] = inLibrary && debugOn() ? [{
+    label: 'Home screen row', more: true, run: openHomeRow, about: 'A test: the reader\'s own row on the TV\'s home screen'
+  }, {
     label: 'Forget everything', run: askForget, about: 'For testing: the reader left as if just installed'
   }] : [];
   openRows('Settings', rows.concat([

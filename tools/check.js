@@ -103,8 +103,9 @@ try {
 // 3. what the engines are given
 try {
   acorn.parse(text('app/js/reader.js'), {ecmaVersion: 2018, sourceType: 'script'});
+  acorn.parse(text('app/service/service.js'), {ecmaVersion: 5, sourceType: 'script'});
 } catch (e) {
-  wrong.push('app/js/reader.js is not ES2018: ' + e.message);
+  wrong.push('app/js/reader.js is not ES2018, or app/service/service.js not ES5: ' + e.message);
 }
 
 // 4. nothing newer than the oldest engine
@@ -123,7 +124,7 @@ for (const [what, words] of NEWER_CSS) {
 }
 
 // 5. ASCII
-const sources = [].concat(files('src', ['.ts']), files('tools', ['.js', '.py']), files('app', ['.html', '.xml']),
+const sources = [].concat(files('src', ['.ts']), files('tools', ['.js', '.py']), files('app', ['.html', '.xml']), files('app/service', ['.js']),
   files('app/css', ['.css']), files('notes', ['.md']),
   ['README.md', 'CLAUDE.md', 'package.json', 'tsconfig.json', '.gitignore']);
 for (const name of sources) {

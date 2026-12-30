@@ -175,7 +175,9 @@ launcher wants a square of 512 (edivad1999/nightjar-tizen pull 26). STILL BLANK
 on Home with it (1.0.2); it starts the reader all the same. Another sideloaded
 app's tile is blank from its first opening until the TV is restarted
 (Moonfin-Client/Smart-TV issue 859). SEEN (1.0.3, his word): the icon is right IN
-APPS, blank only when added to Home. Left so: a store app has its own, uploaded.
+APPS, blank only when added to Home. Left so: a store app has its own, uploaded:
+Samsung's "App Icons and Screenshots" has a 1920 x 1080 one (two layers) and a 512 x 423 one, both given in Seller Office. The
+owner sees 16:9 ones on Home (2026-12-30): zip 22 has such a one in the package too. TO SEE.
 
 ## 7. The store - later
 
@@ -247,7 +249,28 @@ Read 2026-12-29: Samsung's "Managing File Operations".
 
 - exFAT: SEEN (his 64 GB stick, since 1.0.6). FAT32: SEEN (1.0.18, 2026-12-30): 229 book files among 266 names in 29 folders
   listed in 2.0 s, 41 books read in 21 s, an .m4b's first sound after 2.3 s.
-- NTFS: Samsung's e-Manual (the S90D's, a 2024 TV, p. 188; read by a search on manualslib.com
+- NTFS: SEEN (1.0.21, 2026-12-30): 36.5 GB, "removable_sdb1": 522 book files among 569 names in 39 folders listed in 3.5 and
+  4.7 s; 68 books read in 5.1 s; an .m4b of 14 hours after 1.9 s, stepped to 520 s; .mp3 files joined. So an application
+  reads all three. Its covers found again from another stick's (zip 18's keys).
+- Names are listed at some 8 ms each: 20,000 (Stick.ts NAMES_MOST; it stops there without a word) are some 3 minutes.
+- What was read of NTFS before: Samsung's e-Manual (the S90D's, a 2024 TV, p. 188; read by a search on manualslib.com
   2026-12-29): "The TV supports the FAT, exFAT and NTFS file systems" - said of its own player;
   an application's files: TO SEE. The same page: 1,000 files to a folder in its list, and past
   8,000 files and folders some may not be reached.
+
+## 11. The reader's own row on the home screen
+
+Read 2026-12-30: Samsung's "Smart Hub Preview", "Implementing Public Preview", "Implementing Personal Preview", their Q&A, the
+Preview and Application API pages.
+
+- Tiles over an application's icon in the launcher, each with a text of its own that the application is opened with. One page
+  says 2016 to 2021's TVs, another all since 2016. THE OWNER'S TV shows such rows (his word, 2026-12-30).
+- PERSONAL: a program in the background (config.xml's tizen:service, Node.js), started by the page and every ten minutes by the TV,
+  calls webapis.preview.setPreviewData(JSON) and ends (5 minutes at most). Ten minutes between two.
+- A TILE: title, subtitle, image_url, image_ratio (16by9, 4by3, 1by1, 2by3), action_data, is_playable. The picture PNG or JPG, 360 KB at
+  most, 250 px high at least. A file of the TV's as image_url: not said - TO SEE.
+- CHOSEN: getRequestedAppControl's data has PAYLOAD, a JSON whose "values" is action_data; "appcontrol" is the event while it runs.
+- NOT for what was installed from a USB drive (2017 on). Installed over the network: not said. Jellyfin's users (its issue 318): it
+  "seemed to work" on Tizen 8; on 9 for some. Another project: a 2025 TV took the row and showed nothing.
+- "CONTINUE WATCHING" on Home: Samsung has no call for it that anyone found (dougiefresh49/comic-reader issue 979).
+- The privilege application.launch, for starting the second program: not found on the pages read; Tizen's name for it.

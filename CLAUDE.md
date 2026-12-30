@@ -97,11 +97,13 @@ been "missing": both paired servers answered, so no look had begun by itself.
 1.0.19 RAN (07:01): Forget everything, all of it, "Restart was automatic"; the forgotten reader looked by itself and
 found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
 1.0.20 RAN (07:19): the refused book's log named its cause (zip 21); 27 .mp3 files fed before it.
+1.0.21 RAN (07:30 - 07:58): that book fed, its first sound after 1.05 s; the NTFS stick read and played (Tizen.md 10).
 
 ## Next
 
-0. Zip 21: "The Colour of Magic" fed. Zip 20's look, begun by the panel.
-1. Zip 15's Technical details. A stick of NTFS (Tizen.md 10; FAT32 is seen).
+0. ZIP 22'S TEST of the home screen: its log, and what is seen. Then the row made of the books read last - or taken out.
+   Zip 20's look, begun by the panel (and a PicoPanel paired and played with 1.0.21 on: none was since the forgets).
+1. Zip 15's Technical details: seen (07:55).
    Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
    showed is not told of.
    Zip 12's: OK held, many times, with both his remotes (the plain one the TV came with; a
@@ -556,4 +558,21 @@ NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/Mp4.ts.
 - Which other books have it is not known: the log says "put right as" of each when it is opened.
 - NOT KNOWN UNTIL THE TV: that book fed there.
 
-Last number used: 21
+## Zip 22 (on top of zip 21): a test - the reader's own row on the TV's home screen, and a 16:9 icon
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, notes/Tizen.md, src/MenuBox.ts, Tv.ts, main.ts, tools/check.js,
+make_icons.py, tv.js; NEW: src/HomeRow.ts, app/service/service.js, app/icon-wide.png.
+- THE OWNER 2026-12-30 08:30: "Tizen has something like Apple's TopShelf"; 09:11: "if you're on the home screen you get your
+  own row(s) - not been able to put our icon on the home screen properly though"; 09:20: 16:9 icons "used for recents and
+  other lists"; 09:22 "yes" to this test. Tizen.md 6 and 11.
+- THE ICON: icon.png first, as it was; icon-wide.png, 1920 x 1080, opaque, second. A guess that the TV looks for one.
+- THE ROW, in developer mode alone: Settings, Home screen row - the web's picture, the TV's own, or both (a picture that
+  cannot be had may spoil the row). Nothing is sent by itself. A tile chosen: a box says which.
+- service.js is the package's second program: started by the page with the row, it gives it to the TV, answers how it went, ends.
+  Samsung starts it every ten minutes too: it then does nothing.
+- SEEN HERE: service.js under Node with stand-ins; the page in Chrome with it: taken, refused, no such call, not started; a tile
+  that starts the reader, and one while it runs; the tests of 19 to 21.
+- NOT KNOWN UNTIL THE TV: whether a package with a second program and two icons installs, and all of the row.
+- IF IT STAYS A TEST: config.xml's last part, service.js, HomeRow.ts and its row in Settings come out again.
+
+Last number used: 22
