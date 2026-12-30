@@ -1,7 +1,8 @@
 // ReaderTizen - epubunum's reader for Samsung TVs (Tizen).
 //
 // THE LINK PANEL, "Private library" (Epubunum's notes/ui-design-3.md 5): a
-// row per BookManager, its state the row's value; "Look on this network";
+// row per BookManager, its state the row's value; "Look on this network" (begun by
+// itself as the panel opens - zip 20);
 // Done. No body text. A BookManager not paired, chosen: "Pair with <name>"
 // - a web page cannot be asked by BookManager, so the reader asks it for a
 // code (Link-protocol 6a) and the code it shows is typed here. Paired, the
@@ -15,7 +16,7 @@ import {openBox} from './Box';
 import {log} from './Log';
 import {openPad} from './PadBox';
 import {NEED_LINK} from './Link';
-import {askAgain, canLook, onServersChanged, pairAsk, pairConfirm, Server, shownName, sourceName, startLook, stateWords,
+import {askAgain, canLook, lookForPanel, onServersChanged, pairAsk, pairConfirm, Server, shownName, sourceName, startLook, stateWords,
   stopLook, theLook, theServers} from './Servers';
 import {closeLayer, Item, Layer, make, onTop, openLayer} from './Ui';
 
@@ -186,6 +187,7 @@ export function openLinkPanel(): void {
   if (!panel.chooseKey('server ' + (theServers()[0] || {id: ''}).id)) {
     panel.chooseKey('look');
   }
+  lookForPanel();
 }
 
 /**

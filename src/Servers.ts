@@ -12,7 +12,8 @@
 // - "Look on this network" asks every address of the TV's network for
 //   /info on the link's first port - a web page hears no announcements -
 //   by itself at the start when nothing is known or a paired one does not
-//   answer (it may have another address now), and from its row;
+//   answer (it may have another address now), when the link panel is opened
+//   (zip 20), and from its row;
 // - a server that says it holds no pairing with us any more is believed:
 //   its token is forgotten and it is "not paired" again.
 //
@@ -772,6 +773,16 @@ export function startLook(): boolean {
   changed();
   more();
   return true;
+}
+
+/**
+ * The Private library panel was opened (zip 20): a look by itself, unless one began within the last LOOK_PAUSE_MS. A
+ * server new on the network is not looked for otherwise while the known ones answer.
+ */
+export function lookForPanel(): void {
+  if (Date.now() - look.at > LOOK_PAUSE_MS && startLook()) {
+    log('look: begun by the panel');
+  }
 }
 
 /**

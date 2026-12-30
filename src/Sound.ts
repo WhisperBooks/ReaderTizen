@@ -45,6 +45,8 @@ export interface SoundFile {
   index?: Promise<FedSound | null>;
   /** It is an .mp3 (else an MP4). */
   mp3: boolean;
+  /** The TV would not be fed it: played by its address from then on (zip 20: this file alone, not every one of its kind). */
+  refused?: boolean;
 }
 
 /** This many files are kept as they were looked at. */
@@ -87,6 +89,9 @@ const WHOLE_PIECE = 1048576;
 const FEED_FROM = 262144;
 /** Fed, and not one sound after this long though the player has some: played by its address, ms. */
 const FED_SILENT_MS = 8000;
+
+/** So many files of a kind refused, and none of it ever heard fed: the TV does not take that kind, and is not asked again in this run. */
+const REFUSED_MOST = 3;
 
 /** What the player is doing, for the screen and the book. */
 export interface SoundState {
@@ -137,6 +142,8 @@ export class Sound {
   private ready = false;
   /** Play once the metadata has come and the seek is set - never before, or the file's start is heard first. */
   private playWhenReady = false;
+  /** The element was asked to play, and nobody has paused it since (its own word is "paused" after an error - zip 20). */
+  private asked = false;
   /** The element's time as last seen, s. */
   private seenTime = 0;
   /** When it was seen to change to that (the page's clock, ms). */
@@ -157,8 +164,10 @@ export class Sound {
   private files: Record<string, SoundFile> = {};
   /** What feeds the element now (null = it has the file's address). */
   private feed: Feed | null = null;
-  /** What this TV refused to be fed: every such file by its address, for this run. */
-  private refused: string[] = [];
+  /** How many files of a kind this TV refused to be fed, by the kind (its mime). */
+  private refused: Record<string, number> = {};
+  /** The kinds heard fed in this run: this TV takes them, whatever one file does. */
+  private heardFed: Record<string, boolean> = {};
   /** The address of a sound read whole ('' = none). */
   private wholeUrl = '';
   /** What the element is fed ('' = nothing). */
@@ -295,6 +304,7 @@ export class Sound {
       this.watch(true);
     });
     audio.addEventListener('pause', () => {
+      this.asked = this.asked && !!audio.error;
       log('sound: the player paused at ' + at() + ' s');
       this.watch(false);
     });
@@ -311,7 +321,9 @@ export class Sound {
         return;
       }
       const error = audio.error;
-      const words = 'code ' + (error ? error.code : '?') + (error && error.message ? ' ' + tidy(error.message) : '');
+      // (the engine's reason is longer than a line of tidy's: three of them)
+      const why = error && error.message ? [0, 80, 160].map((from) => tidy(error.message.substring(from, from + 80))).join(' ').trim() : '';
+      const words = 'code ' + (error ? error.code : '?') + (why ? ' ' + why : '');
       log('sound: ERROR ' + words + ' at ' + at() + ' s');
       if (this.feed) {
         this.byAddress('it says ' + words);
@@ -359,6 +371,9 @@ export class Sound {
       // its time has changed: this moment is that time (a jump - a seek - is no moving on)
       if (own > this.seenTime && own - this.seenTime < 1 && plays) {
         this.moving = true;
+        if (this.feed) {
+          this.heardFed[this.feedMime] = true;
+        }
       }
       this.seenTime = own;
       this.seenAt = now;
@@ -424,6 +439,7 @@ export class Sound {
     if (!audio) {
       return;
     }
+    this.asked = true;
     try {
       const asked = audio.play();
       if (asked && typeof asked.catch === 'function') {
@@ -519,6 +535,7 @@ export class Sound {
     // never autoplay: the start of the file would be heard before the seek - seekNow plays
     audio.autoplay = false;
     this.playWhenReady = play;
+    this.asked = false;
     this.unfeed();
     const file = this.files[url];
     if (!file) {
@@ -534,7 +551,7 @@ export class Sound {
       if (this.address !== url || this.feed) {
         return;
       }
-      if (!index || this.refused.indexOf(index.mime) >= 0) {
+      if (!index || file.refused || this.kindRefused(index.mime)) {
         this.giveFile(url, file);
       } else {
         const feed = new Feed({url: url, index: index}, audio, Math.max(0, this.pendingSeek), (from) => this.follow(from),
@@ -571,7 +588,8 @@ export class Sound {
         if (!file.mp3 || !can) {
           log('sound: ' + (file.mp3 ? 'an .mp3' : `its index is ${(it.size / 1048576).toFixed(1)} MB, at the ` +
             `${it.atEnd ? 'END' : 'start'} of the file`) + ' - ' +
-            (can ? 'read where it is wanted, the sound fed to the player' : 'this TV takes no pieces of ' + it.mime));
+            (can && !file.refused && !this.kindRefused(it.mime) ? 'read where it is wanted, the sound fed to the player (' + it.what + ')' :
+              can ? 'by its address, as refused before' : 'this TV takes no pieces of ' + it.mime));
         }
         return can ? it : null;
       });
@@ -593,7 +611,7 @@ export class Sound {
     if (!index && !next.file.index) {
       throw new Error('the next file could not be looked at');
     }
-    if (!index || !index.joins || index.mime !== from.index.mime || index.alike !== from.index.alike) {
+    if (!index || next.file.refused || !index.joins || index.mime !== from.index.mime || index.alike !== from.index.alike) {
       log('sound: the next file is of another kind - given when this one has ended');
       return null;
     }
@@ -662,8 +680,19 @@ export class Sound {
   }
 
   /**
+   * Whether this TV takes no file of a kind.
+   * @param mime the kind.
+   * @returns the answer.
+   */
+  private kindRefused(mime: string): boolean {
+    return !this.heardFed[mime] && (this.refused[mime] || 0) >= REFUSED_MOST;
+  }
+
+  /**
    * The TV will not be fed: the file's address given to it, from the same
-   * place, and every file so for the rest of this run.
+   * place. THAT FILE ALONE is not fed again in this run (zip 20; 1.0.18's log: one
+   * .m4b refused, and every one after it had its whole index fetched) - with it the one
+   * that was being given behind it. Its kind only after REFUSED_MOST, none ever heard.
    * @param why for the log.
    */
   private byAddress(why: string): void {
@@ -672,10 +701,27 @@ export class Sound {
     if (!url || !audio || !this.feed) {
       return;
     }
-    const plays = this.playWhenReady || !audio.paused;
+    const plays = this.playWhenReady || !audio.paused || this.asked;
     const at = this.pendingSeek >= 0 ? this.pendingSeek : this.seenTime;
-    log('sound: this TV is not to be fed - ' + why + ': played by its address from now on');
-    this.refused.push(this.feedMime);
+    const given = this.feed.givingUrl;
+    const mime = this.feedMime;
+    const doing = this.feed.doing;
+    log('sound: this file is not to be fed - ' + why + ' (given ' + doing + '): played by its address from now on');
+    for (const file of [this.files[url], this.files[given]]) {
+      if (file) {
+        file.refused = true;
+      }
+    }
+    const behind = this.files[given];
+    void (behind && behind.index || Promise.resolve(null)).then((index) => {
+      if (index) {
+        log('sound: what was refused - ' + index.what);
+      }
+    });
+    this.refused[mime] = (this.refused[mime] || 0) + 1;
+    if (this.kindRefused(mime)) {
+      log('sound: ' + REFUSED_MOST + ' files refused, none ever heard - no ' + mime + ' is fed in this run');
+    }
     this.load(url, at, this.state.rate, plays);
   }
 
@@ -683,6 +729,7 @@ export class Sound {
   pause(): void {
     const audio = this.audio;
     this.playWhenReady = false;
+    this.asked = false;
     if (audio && !audio.paused) {
       audio.pause();
     }

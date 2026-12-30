@@ -27,6 +27,8 @@ export interface FedSound {
   duration: number;
   /** What the pieces are, for the player. */
   mime: string;
+  /** What the sound is, for the log: its kind, its rate, its channels. */
+  what: string;
   /** Its index's size, bytes (0 = it has none). */
   size: number;
   /** Whether that lies at the file's end. */
@@ -81,6 +83,11 @@ const BEHIND_S = 30;
 const RUN_UP = 2;
 /** A read that failed is asked again after this, ms. */
 const RETRY_MS = 2000;
+/**
+ * A refusal is told this much later, ms: the element says WHY in an error of its own, just after the buffer's
+ * (Sound's listener takes it from there), and it would be gone with the address.
+ */
+const WHY_MS = 300;
 /** How often it looks whether more is wanted, ms. */
 const LOOK_MS = 500;
 
@@ -102,6 +109,8 @@ export class Feed {
   private source = new MediaSource();
   /** Its one buffer (null = not open yet). */
   private buffer: SourceBuffer | null = null;
+  /** What the player was given last, for the log. */
+  doing = 'nothing yet';
   /** Counts the seeks: a piece read for an earlier one is let go of. */
   private place = 0;
   /** The frame the next piece begins with (-1 = found from the wanted time). */
@@ -174,6 +183,11 @@ export class Feed {
     const next = this.files[n + 1];
     const it = this.files[n];
     return {url: it.url, base: it.base, duration: next ? next.base - it.base : it.index.duration};
+  }
+
+  /** The address of the file its last piece was of. */
+  get givingUrl(): string {
+    return this.giving.url;
   }
 
   /**
@@ -285,7 +299,7 @@ export class Feed {
         buffer.removeEventListener('updateend', fine);
         buffer.removeEventListener('error', wrong);
         if (failed) {
-          reject(new Error('the player did not take a piece'));
+          window.setTimeout(() => reject(new Error('the player did not take it')), WHY_MS);
         } else {
           resolve();
         }
@@ -318,6 +332,7 @@ export class Feed {
         this.described = true;
         const start = this.giving.index.start();
         if (start.length) {
+          this.doing = 'the description, ' + start.length + ' bytes';
           await this.done((b) => b.appendBuffer(start as BufferSource));
         }
       }
@@ -407,6 +422,7 @@ export class Feed {
       this.next = piece.next;
       return true;
     }
+    this.doing = 'the piece from ' + this.giving.index.secondsAt(this.next).toFixed(2) + ' s, ' + piece.bytes.length + ' bytes';
     try {
       await this.done((b) => b.appendBuffer(piece.bytes as BufferSource));
     } catch (e) {

@@ -94,11 +94,13 @@ start; Bedtime by the menu; Right held on an .mp3 book through a file's end into
 1.0.18 RAN (2026-12-30 06:34): two servers paired, 46 covers from the kept ones. LOOK ON THIS NETWORK
 found every server at the first go - two Zero 2 Ws and the Mac mini not yet updated - at 06:40. They had
 been "missing": both paired servers answered, so no look had begun by itself.
+1.0.19 RAN (07:01): Forget everything, all of it, "Restart was automatic"; the forgotten reader looked by itself and
+found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
 
 ## Next
 
-0. Zip 19's Forget everything, on the TV.
-1. Zip 15's Technical details. A stick of FAT32, one of NTFS (Tizen.md 10).
+0. THE BOOK THAT WAS NOT FED (zip 20): "The Colour of Magic" from the FAT32 stick opened again, its log read.
+1. Zip 15's Technical details. A stick of NTFS (Tizen.md 10; FAT32 is seen).
    Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
    showed is not told of.
    Zip 12's: OK held, many times, with both his remotes (the plain one the TV came with; a
@@ -110,8 +112,6 @@ been "missing": both paired servers answered, so no look had begun by itself.
 
 ## Open, the owner's
 
-- A LOOK BY ITSELF when the Private library panel is opened (none in the last minute): proposed 2026-12-30, not
-  answered. A second asking of silent addresses was proposed with it: not needed, by that day's look.
 - THE READ-ALONG BOOKS' ADVANCED FEATURES ON AUDIOBOOKS (the owner, 2026-12-29 00:44:
   "Reading mode (Bedtime) etc [...] this does, however, need some thought"): Bedtime and Recall
   are there since zip 04 (Reading, Reading mode; Bedtime run on the TV, 1.0.11).
@@ -154,6 +154,7 @@ been "missing": both paired servers answered, so no look had begun by itself.
 - READERWEBOS and Epubunum's ui-design-1.md: the chosen cover's title and author (zip 09; he likes them);
   the bounce of a held OK (zip 12), if its remote has it.
 - READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
+- READERWEBOS: the look begun by the panel (zip 20); once it is fed, a refusal for that file alone.
 - EPUBUNUM, notes/ui-design-3.md 6 and reader-menu.md: developer mode and Forget everything are here too (zip 19).
 
 ## Zip 01 (on top of the empty repository): the reader
@@ -520,4 +521,25 @@ MenuBox.ts, Tv.ts, main.ts; NEW: src/Forget.ts.
   refuses to delete the folder, has not the call, or refuses the writing.
 - NOT KNOWN UNTIL THE TV: that the page loads again there; deleteDirectory on "documents" (Tizen.md 9).
 
-Last number used: 19
+## Zip 20 (on top of zip 19): the panel looks by itself; one file refused is that file alone
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/Feed.ts, LinkPanel.ts,
+Mp3.ts, Mp4.ts, Servers.ts, Sound.ts.
+- THE OWNER 2026-12-30 07:06: "Do 20", of what was offered: the two Zeros were missing at 06:36, for no look
+  begins by itself while the known servers answer.
+- THE LOOK: Private library opened begins one, unless one began in the last minute (Servers.lookForPanel).
+- 1.0.18's LOG, 06:49 (933.006): "The Colour of Magic", an .m4b on the stick, "the player did not take a piece", 40 s after
+  another was fed. WHY IS NOT KNOWN. No "its index is here" came before it, as it did for the other: so
+  probably the description was refused, not the sound - a guess. EVERY LATER .m4b was then played by its address, its whole
+  index fetched first (11 - 16 s from a panel).
+- NOW (Sound.ts): the file refused is marked, and the one behind which it was given; its kind only after three
+  files of it with none ever heard. The log says what the sound is, what the player was given, and the
+  element's own reason, whole (it was lost: the address was taken away before it was read - Feed's WHY_MS).
+- FOUND HERE: refused after the first seek, the file was given by its address and STAYED PAUSED: an element in error says
+  that it is paused. Sound.asked.
+- SEEN HERE in Chrome, its own player refusing broken pieces: at the description, at a piece, while prepared and
+  paused; the next book fed; a player that takes none; three .mp3 files joined; the panel's look with a known server
+  answering and a new one there; opened again at once, no second look; zip 19's tests.
+- NOT KNOWN UNTIL THE TV: the reason it gives.
+
+Last number used: 20

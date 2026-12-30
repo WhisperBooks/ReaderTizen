@@ -92,6 +92,8 @@ export class Mp3Index implements FedSound {
   joins = true;
   /** What must be the same in a file that goes on behind it: samples a second, and how many channels. */
   alike = '';
+  /** What the sound is, for the log. */
+  what = '';
   /** Its first byte of sound. */
   private from = 0;
   /** Its bytes a second, on the whole. */
@@ -150,6 +152,7 @@ export class Mp3Index implements FedSound {
     this.frames = length - (last[0] === 0x54 && last[1] === 0x41 && last[2] === 0x47 ? 128 : 0);
     this.from = from + p;
     this.alike = f.hertz + ' Hz, ' + (b[p + 3] >> 6 === 3 ? 1 : 2);
+    this.what = '.mp3, ' + this.alike + ' channel(s)';
     const x = p + 4 + f.side;
     const word = x + 120 <= b.length ? String.fromCharCode(b[x], b[x + 1], b[x + 2], b[x + 3]) : '';
     let count = 0;

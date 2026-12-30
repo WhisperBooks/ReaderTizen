@@ -72,6 +72,8 @@ export class SoundIndex implements FedSound {
   duration = 0;
   /** What the pieces are, for the player. */
   mime = '';
+  /** What the sound is, for the log: the entry's own words, then the decoder's setup as it lies there. */
+  what = '';
   /** The index's own size, bytes, and whether it lies at the file's end (for the log). */
   size = 0;
   /** Whether it lies after the sound. */
@@ -100,6 +102,8 @@ export class SoundIndex implements FedSound {
   private lengths: {frame: number; each: number; time: number}[] = [];
   /** The description of the sound, as it lies in the file. */
   private described = new Uint8Array(0);
+  /** The decoder's setup, in hex. */
+  private setup = '';
   /** The pieces made so far (each is numbered). */
   private made = 0;
 
@@ -257,6 +261,11 @@ export class SoundIndex implements FedSound {
       }
       this.early = from / this.scale;
     }
+    // (the entry of a sound: its channels and its rate 24 and 32 bytes into it, itself 16 into the box)
+    const d = this.described;
+    this.what = kind + ', ' + (d[42] << 8 | d[43]) + ' bits, ' + (d[40] << 8 | d[41]) + ' channel(s), ' + (d[48] << 8 | d[49]) + ' Hz, ' +
+      this.scale + ' units a second, frames of ' + this.lengths[0].each + ', setup ' + this.setup + ', described in ' + d.length +
+      ' bytes, ' + this.early.toFixed(3) + ' s before its start';
     this.duration = time / this.scale - this.early;
     return '';
   }
@@ -301,6 +310,8 @@ export class SoundIndex implements FedSound {
     if (!into(5)) {
       return '';
     }
+    // (its length is the byte before it: a few bytes)
+    this.setup = Array.from(stsd.subarray(at, at + Math.min(stsd[at - 1], 16))).map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
     const type = stsd[at] >> 3;
     return type === 2 || type === 5 || type === 29 ? 'mp4a.40.' + type : '';
   }

@@ -107,6 +107,8 @@ does not. The Public library sends the headers: it reads either way.
   0.4 s. Sentences and paragraphs stepped: 0.05 to 0.4 s. 0.8x to 1.2x; over 13
   minutes on into the next chapter; the player never said that it is full. His word:
   very quick, the word in step with the voice.
+- ONE .m4b REFUSED, SEEN (1.0.18, 2026-12-30): "The player did not take a piece", an index of 4.8 MB, 28703 s, 40 s after
+  one of 7.9 MB was fed. Not known why; since zip 20 the log says what the sound is and the element's reason.
 - AN AUDIOBOOK of 26 .mp3 files, SEEN (1.0.4, 2026-12-28 17:13 - 21:13, from a
   PicoPanel at two bars, each file by its address): the first sound after 2.0 s;
   four hours, ten files, no break within one. THE SILENCE between two files: 0.8 to
@@ -236,12 +238,14 @@ Read 2026-12-29: Samsung's "Managing File Operations".
 - SEEN (1.0.9, 2026-12-29 01:22): it is written there and is there after the next install; the
   reader came up paired, 82 covers from the copy, nothing scanned. 44 kB written in 18 ms.
 - IT IS DELETED by Forget everything (zip 19): `deleteDirectory(path, recursive, ...)`, since Tizen 5.0, privilege
-  filesystem.write, a path like "documents/foo_dir" (Samsung's Filesystem API page, read 2026-12-30). TO SEE on the TV.
+  filesystem.write, a path like "documents/foo_dir" (Samsung's Filesystem API page, read 2026-12-30). SEEN (1.0.19): deleted
+  in 0.2 s, and `location.reload()` begins the page anew.
 - TO SEE, for the store: whether a store's update takes what is kept away as well.
 
 ## 10. A stick's file system
 
-- exFAT: SEEN (his 64 GB stick, since 1.0.6). FAT32: his 32 GB one, to be seen.
+- exFAT: SEEN (his 64 GB stick, since 1.0.6). FAT32: SEEN (1.0.18, 2026-12-30): 229 book files among 266 names in 29 folders
+  listed in 2.0 s, 41 books read in 21 s, an .m4b's first sound after 2.3 s.
 - NTFS: Samsung's e-Manual (the S90D's, a 2024 TV, p. 188; read by a search on manualslib.com
   2026-12-29): "The TV supports the FAT, exFAT and NTFS file systems" - said of its own player;
   an application's files: TO SEE. The same page: 1,000 files to a folder in its list, and past
