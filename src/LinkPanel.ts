@@ -68,8 +68,7 @@ function pair(server: Server): void {
       // through link.epubunum.com only", are not so of a Pi with a panel, and this reader has no link site yet:
       // said plainly, with where to turn it on - zip 41)
       const off = /pairs through link\.epubunum\.com only/i.test(why);
-      openBox('Pair with ' + name, off ? name + ' has pairing by code switched off.\nTurn on "Pairing by the code" on ' +
-        'its panel, or "Offer a 6-digit code" in its admin program, then try again.' :
+      openBox('Pair with ' + name, off ? name + ' has pairing by code switched off.\nTurn on "Pair by code" on its panel, then try again.' :
         name + ' did not give a code: ' + why + '.', [
         {label: 'Try again now', run: () => pair(server)},
         {label: 'Cancel'}
@@ -80,15 +79,12 @@ function pair(server: Server): void {
       title: 'Pair with ' + name,
       name: 'pair',
       // (the owner, 21:36: "<just Server> is showing a code. <br /> Type it here")
-      hint: name + ' is showing a code.\nType it here.',
-      address: false,
-      most: 6,
-      start: '',
+      hint: name + ' is showing a code.\nSet it here.',
       submit: (code: string): Promise<string> => {
-        if (!/^\d{6}$/.test(code)) {
-          return Promise.resolve('Six digits, please.');
-        }
-        return pairConfirm(server, code).then((refused) => (refused ? 'Not paired: ' + refused : ''));
+        return pairConfirm(server, code).then((refused) => !refused ? '' :
+          // (its code is still good after one that is wrong: the numbers are put right. Five wrong ones end it)
+          /wrong code/i.test(refused) && !/ask again/i.test(refused) ? 'That is not the code ' + name + ' shows - look again.' :
+            'Not paired: ' + refused);
       },
       closed: (done: boolean): void => {
         // a reader that pairs closes the panel by itself and shows the library

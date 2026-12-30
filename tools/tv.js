@@ -37,7 +37,7 @@ const KEPT = path.join(OUT, 'tv.json');
 /** The port a Samsung TV in Developer mode takes sdb on. */
 const SDB_PORT = 26101;
 /** What of app/ goes into the package (splash.png is inside index.html). */
-const FILES = ['config.xml', 'icon.png', 'icon-wide.png', 'css/reader.css', 'js/reader.js', 'service/service.js'];
+const FILES = ['config.xml', 'icon.png', 'css/reader.css', 'js/reader.js'];
 
 /**
  * The CRC-32 of some bytes (zlib's own came with Node 22).

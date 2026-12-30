@@ -53,7 +53,8 @@ Developer Mode, the certificate. Then:
 The chosen cover shows the book's title and author, whatever its picture says.
 
 The first start shows the Public library. A server of your own: Menu,
-Select library, Private (it looks for servers as it opens); choose it, and type the six digits it shows.
+Select library, Private (it looks for servers as it opens); choose it, and set the six numbers it shows: Left / Right
+the number, Up / Down to change it, or the remote's number keys; OK pairs.
 
 ## Audiobooks
 

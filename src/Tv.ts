@@ -27,15 +27,7 @@ interface TizenApi {
   /** The remote's keys. */
   tvinputdevice?: {registerKey(name: string): void};
   /** This application. */
-  application?: {
-    getCurrentApplication(): {exit(): void; getRequestedAppControl?(): {appControl?: {data?: ControlData[]}} | null};
-    launchAppControl?(control: unknown, id: string, done: () => void, failed: (error: unknown) => void,
-      reply: {onsuccess(data?: ControlData[]): void; onfailure(): void}): void;
-  };
-  /** Makes what one application asks another with. */
-  ApplicationControl?: new (operation: string, uri: null, mime: string, category: null, data: ControlData[]) => unknown;
-  /** Makes a part of that. */
-  ApplicationControlData?: new (key: string, value: string[]) => ControlData;
+  application?: {getCurrentApplication(): {exit(): void}};
   /** What the platform is. */
   systeminfo?: {getCapability(key: string): unknown};
   /** What the user lets the application do (a TV may not have it). */
@@ -54,14 +46,6 @@ interface TizenApi {
     toURI(path: string): string;
     deleteDirectory?(path: string, recursive: boolean, done: (path: string) => void, failed: (error: unknown) => void): void;
   };
-}
-
-/** A part of what one application asks another: a name and texts. */
-interface ControlData {
-  /** The name. */
-  key: string;
-  /** The texts. */
-  value: string[];
 }
 
 /** A storage, as the TV has it. */
@@ -579,90 +563,6 @@ export async function deleteOwnFolder(path: string): Promise<boolean> {
   const call = f.deleteDirectory.bind(f);
   await later<string>((done, failed) => call(path, true, done, failed));
   return true;
-}
-
-/**
- * One of the reader's own files as an address of this TV's.
- * @param path its path.
- * @returns it ('' = none given).
- */
-export function addressOfOwn(path: string): string {
-  return addressOf(path);
-}
-
-/** The reader's second program (config.xml's tizen:service; app/service/service.js). */
-const SERVICE = 'epubunumtv.service';
-/** It has this long to answer, ms. */
-const SERVICE_MS = 20000;
-
-/**
- * Whether the TV runs programs in the background.
- * @returns its word ("true", "false", or that it did not say).
- */
-export function serviceHere(): string {
-  const t = api('tizen') as TizenApi | null;
-  return asked('programs in the background', () => t && t.systeminfo ?
-    String(t.systeminfo.getCapability('http://tizen.org/feature/web.service')) : '') || 'not told of';
-}
-
-/**
- * Has the reader's second program give the TV a row for its home screen.
- * @param row the row, as Samsung has it written.
- * @returns what it answered; fails in the TV's words when it cannot be asked.
- */
-export function askService(row: string): Promise<string> {
-  const t = api('tizen') as TizenApi | null;
-  return new Promise((resolve, reject) => {
-    const app = t && t.application;
-    if (!t || !app || !app.launchAppControl || !t.ApplicationControl || !t.ApplicationControlData) {
-      reject(new Error('this TV starts no other program'));
-      return;
-    }
-    const timer = window.setTimeout(() => reject(new Error('its program did not answer in ' + SERVICE_MS / 1000 + ' s')), SERVICE_MS);
-    // Ends the waiting with a failure.
-    const failed = (why: string): void => {
-      window.clearTimeout(timer);
-      reject(new Error(why));
-    };
-    try {
-      app.launchAppControl(new t.ApplicationControl('http://tizen.org/appcontrol/operation/pick', null, 'image/jpeg', null,
-        [new t.ApplicationControlData('caller', ['ForegroundApp']), new t.ApplicationControlData('row', [row])]), SERVICE,
-      () => log('home row: the second program is started'), (e) => failed('its program was not started - ' + wordsOf(e)), {
-        onsuccess: (data) => {
-          window.clearTimeout(timer);
-          const said = Array.from(data || []).filter((d) => d.key === 'said')[0];
-          resolve(said ? tidy(said.value[0]) : 'its program answered nothing');
-        },
-        onfailure: () => failed('its program said that it failed')
-      });
-    } catch (e) {
-      failed(wordsOf(e));
-    }
-  });
-}
-
-/**
- * Tells what the reader was opened with by a tile of its row: at the start, and while it runs.
- * @param told told the tile's own words, as the TV wraps them.
- */
-export function onAsked(told: (payload: string) => void): void {
-  // Looks at what the reader was last asked.
-  const look = (): void => {
-    const t = api('tizen') as TizenApi | null;
-    try {
-      const app = t && t.application ? t.application.getCurrentApplication() : null;
-      const by = app && app.getRequestedAppControl ? app.getRequestedAppControl() : null;
-      const data = Array.from(by && by.appControl && by.appControl.data || []);
-      const payload = data.filter((d) => d.key === 'PAYLOAD')[0];
-      if (payload && payload.value[0]) {
-        told(String(payload.value[0]));
-      }
-    } catch (e) {
-      log('home row: what the reader was opened with - ' + wordsOf(e));
-    }
-  };
-  window.addEventListener('appcontrol', look);
-  look();
 }
 
 /** A refusal to write bytes was said. */

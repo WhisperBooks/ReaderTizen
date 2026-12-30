@@ -24,9 +24,6 @@ BADGE_X, BADGE_Y, BADGE_R = 0.72, 0.70, 0.20
 
 # the files: size, name
 FILES = [(512, 'app/icon.png')]
-# the wide one, 16:9, opaque: Samsung's lists of recent applications have such (the store's are uploaded; whether the
-# TV takes one out of a package is tried in zip 22)
-WIDE = 'app/icon-wide.png'
 # the splash screen: splash() below
 SPLASH = 'app/splash.png'
 
@@ -162,11 +159,6 @@ def main():
         # (the whole square its tile's colour, opaque - but WITH the alpha channel: zip 02)
         reader(size).save(name, optimize=True)
         print(name, '%d x %d' % (size, size))
-    wide = Image.new('RGB', (1920, 1080), NAVY[:3])
-    drawn = reader(860)
-    wide.paste(drawn, (530, 110), drawn)
-    wide.quantize(colors=128, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB').save(WIDE, optimize=True)
-    print(WIDE, '1920 x 1080')
     made = splash()
     if made:
         # 128 colours, no dither (flat colours and the title's edges: 35 KB, not 109)

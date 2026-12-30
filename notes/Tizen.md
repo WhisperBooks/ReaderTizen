@@ -177,7 +177,8 @@ app's tile is blank from its first opening until the TV is restarted
 (Moonfin-Client/Smart-TV issue 859). SEEN (1.0.3, his word): the icon is right IN
 APPS, blank only when added to Home. Left so: a store app has its own, uploaded:
 Samsung's "App Icons and Screenshots" has a 1920 x 1080 one (two layers) and a 512 x 423 one, both given in Seller Office. The
-owner sees 16:9 ones on Home (2026-12-30): zip 22 has such a one in the package too. TO SEE.
+owner sees 16:9 ones on Home (2026-12-30). TRIED (zip 22): such a one as a second <icon> in the package - "No luck". So a
+matter for the store.
 
 ## 7. The store - later
 
@@ -258,7 +259,10 @@ Read 2026-12-29: Samsung's "Managing File Operations".
   an application's files: TO SEE. The same page: 1,000 files to a folder in its list, and past
   8,000 files and folders some may not be reached.
 
-## 11. The reader's own row on the home screen
+## 11. The reader's own row on the home screen: tried, and not to be had now
+
+TRIED (zip 22, 1.0.22, 2026-12-30; it is in that push): the owner's word is "No luck"; his log ends before a row was sent, so what the
+TV answers is not known. Taken out in zip 23. To be tried again, perhaps, once the reader is in the store.
 
 Read 2026-12-30: Samsung's "Smart Hub Preview", "Implementing Public Preview", "Implementing Personal Preview", their Q&A, the
 Preview and Application API pages.

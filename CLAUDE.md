@@ -98,11 +98,12 @@ been "missing": both paired servers answered, so no look had begun by itself.
 found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
 1.0.20 RAN (07:19): the refused book's log named its cause (zip 21); 27 .mp3 files fed before it.
 1.0.21 RAN (07:30 - 07:58): that book fed, its first sound after 1.05 s; the NTFS stick read and played (Tizen.md 10).
+1.0.22 RAN (10:26): it installs with a second program in it; the panel began its look by itself; a PicoPanel of 120 paired, its
+15 books listed. The test of the home screen: "No luck" (his word, 10:34).
 
 ## Next
 
-0. ZIP 22'S TEST of the home screen: its log, and what is seen. Then the row made of the books read last - or taken out.
-   Zip 20's look, begun by the panel (and a PicoPanel paired and played with 1.0.21 on: none was since the forgets).
+0. Zip 23's code, set by the arrows of a remote without number keys. A book played from a PicoPanel with 1.0.21 on.
 1. Zip 15's Technical details: seen (07:55).
    Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
    showed is not told of.
@@ -159,6 +160,7 @@ found five servers in 11 s. A FAT32 stick, "fine" (his word, 06:54, by 1.0.18).
 - READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
 - READERWEBOS: the look begun by the panel (zip 20); once it is fed, a refusal for that file alone,
   and Mp4.ts's setup put right (zip 21).
+- READERWEBOS: the code's six cells, if its pad is still this one's old (zip 23).
 - EPUBUNUM, notes/ui-design-3.md 6 and reader-menu.md: developer mode and Forget everything are here too (zip 19).
 
 ## Zip 01 (on top of the empty repository): the reader
@@ -575,4 +577,20 @@ make_icons.py, tv.js; NEW: src/HomeRow.ts, app/service/service.js, app/icon-wide
 - NOT KNOWN UNTIL THE TV: whether a package with a second program and two icons installs, and all of the row.
 - IF IT STAYS A TEST: config.xml's last part, service.js, HomeRow.ts and its row in Settings come out again.
 
-Last number used: 22
+## Zip 23 (on top of zip 22): a pairing's code by the arrows; the home screen's test taken out
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, app/css/reader.css, notes/Tizen.md, src/LinkPanel.ts, MenuBox.ts,
+PadBox.ts, Tv.ts, main.ts, tools/check.js, make_icons.py, tv.js; GONE (to be deleted by hand): app/icon-wide.png,
+app/service/, src/HomeRow.ts.
+- THE OWNER 2026-12-30 10:34: "No luck - remove the test. The code entry MAY cause issues on remotes with no numeric keys so accept
+  numerics as well as Up/Down/Left/Right as done in other Readers / Panels".
+- THE TEST IS OUT, all of it: those files are zip 21's again but for the version. What was learnt: Tizen.md 6 and 11.
+- THE CODE (PadBox.ts): the Delphi reader's six cells (Epubunum's ui-design-3.md 5) in place of a pad of keys on the screen:
+  Left / Right the cell, Up / Down its number, OK Pair, Back leaves; number keys type and go on. A wrong code:
+  said in the hint's place, the numbers kept. OK is Pair, as there; the panels' OK goes on to the next, for they have four buttons.
+- NOT AS THERE: OK before any number was changed sends nothing (a wrong code counts: five end it).
+- "Turn on "Pair by code" on its panel": the row's name since fpcBookManager 84; its admin program is gone since 83.
+- SEEN HERE in Chrome: a code by the four arrows alone, by number keys, wrong and put right, five wrong, the pointer, the wheel.
+- NOT KNOWN UNTIL THE TV: a remote without number keys.
+
+Last number used: 23
