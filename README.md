@@ -106,11 +106,18 @@ server has gone. The place is kept. Carry on - or Play - reads on from
 another server that has the book, or from the same one once it is back.
 Never by itself.
 
+## Forget everything
+
+For testing. Menu, About, OK on Build 7 times turns developer mode on (7 more: off). The library's
+Menu, Settings then ends with Forget everything: the pairings, places, bookmarks, covers and settings go,
+the copy kept past an install and developer mode too, and the reader starts again as if just installed. A server keeps
+the old pairing in its own list. Books on a stick are not touched.
+
 ## The files
 
 | Folder | What it is |
 |---|---|
-| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Bookmarks.ts` (the bookmarks), `Resume.ts` (the book the TV went off in), `Playing.ts` (the book's server told what is heard), `Details.ts` (where a book is), `Bedtime.ts` (Bedtime's marks), `Keep.ts` (what outlasts an install, `npm run tv` only), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
+| `src/` | the reader, in TypeScript: `main.ts` (the start), `Tv.ts` (all that is the TV's), `Servers.ts` (the servers and their libraries), `Link.ts` (the link), `Books.ts`, `Covers.ts`, `Shelf.ts` (the library's books), `Book.ts`, `Sound.ts`, `Feed.ts`, `Mp4.ts` and `Mp3.ts` (a sound given piece by piece), `Stick.ts` (a USB stick's books), `Bookmarks.ts` (the bookmarks), `Resume.ts` (the book the TV went off in), `Playing.ts` (the book's server told what is heard), `Details.ts` (where a book is), `Bedtime.ts` (Bedtime's marks), `Keep.ts` (what outlasts an install, `npm run tv` only), `Forget.ts` (developer mode, Forget everything), `Folders.ts`, `AudioFile.ts`, `AudioBook.ts`, `AudioScreen.ts` (audiobooks), `Boxes.ts` (a file read a little at a time), `Epub.ts`, `Zip.ts`, `Inflate.ts`, `Xml.ts` (an open book), `Library.ts`, `Page.ts`, `LinkPanel.ts`, `MenuBox.ts`, `Ui.ts` (the screens) |
 | `app/` | what is packaged: `config.xml`, `index.html`, `css/reader.css`, `icon.png`; `js/reader.js` is built, not tracked |
 | `tools/` | `build.js`, `tv.js` (packages and installs), `check.js`, `logcatch.js` (the log), `make_icons.py` |
 | `notes/` | `Toolchain.md` - setting up; `Tizen.md` - the platform, and what only the TV can say |

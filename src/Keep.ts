@@ -22,7 +22,7 @@
 import {log, tidy} from './Log';
 import {hex, hmacHex, sha256, utf8} from './Sha256';
 import {randomHex} from './Store';
-import {canKeepFiles, readOwnBytes, readOwnText, writeOwnBytes, writeOwnText} from './Tv';
+import {canKeepFiles, deleteOwnFolder, readOwnBytes, readOwnText, writeOwnBytes, writeOwnText} from './Tv';
 
 /** Where it lies on the TV. */
 const FOLDER = 'documents/epubunum-dev/';
@@ -153,14 +153,46 @@ function fileOf(n: number): {file: KeptFile; secret: string} | null {
   }
 }
 
-/** Begins, before anything of the storage is read: an empty one is filled from the copy; from then on the copy is kept. */
-export function startKeep(): void {
+/** Takes the key out of the package, where it has one and the TV keeps files. */
+function takeKey(): void {
   const told: unknown = (window as unknown as {readerKeep?: unknown}).readerKeep;
   key = typeof told === 'string' && /^[0-9a-f]{64}$/.test(told) && canKeepFiles() ? told : '';
+}
+
+/**
+ * Forgets the copy (Forget.ts, zip 19): the two files emptied - by the call this TV is known to take -, then the
+ * folder deleted, the covers with it.
+ */
+export async function forgetCopy(): Promise<void> {
+  takeKey();
   if (!key) {
     return;
   }
-  const files = [fileOf(0), fileOf(1)];
+  for (let n = 0; n < 2; n++) {
+    try {
+      writeOwnText(FOLDER + 'state-' + n + '.json', '');
+    } catch (e) {
+      log('forget: a copy of what is kept NOT EMPTIED - ' + tidy(String(e && (e as Error).message || e)));
+    }
+  }
+  try {
+    const there = await deleteOwnFolder(FOLDER.replace(/\/$/, ''));
+    log('forget: the copy that outlasts an install' + (there ? ' - deleted' : ' - none was there'));
+  } catch (e) {
+    log('forget: the copy\'s folder NOT DELETED, its covers are still there - ' + tidy(String(e && (e as Error).message || e)));
+  }
+}
+
+/**
+ * Begins, before anything of the storage is read: an empty one is filled from the copy; from then on the copy is kept.
+ * @param forgotten whether this start has forgotten everything: nothing is taken back, whatever is still there.
+ */
+export function startKeep(forgotten: boolean): void {
+  takeKey();
+  if (!key) {
+    return;
+  }
+  const files = forgotten ? [null, null] : [fileOf(0), fileOf(1)];
   const newest = !files[1] || (files[0] && files[0].file.at > files[1].file.at) ? 0 : 1;
   const last = files[newest];
   turn = last ? 1 - newest : 0;

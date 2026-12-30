@@ -144,6 +144,32 @@ function openDb(): Promise<IDBDatabase | null> {
 }
 
 /**
+ * Forgets every kept cover (Forget.ts, zip 19): at a start, before the database is opened.
+ * @returns done when they are gone, or after 5 s.
+ */
+export function forgetCovers(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let ended = false;
+    // Says how it went, once.
+    const end = (how: string): void => {
+      if (!ended) {
+        ended = true;
+        log('forget: the covers - ' + how);
+        resolve();
+      }
+    };
+    setTimeout(() => end('NOT DELETED in 5 s'), 5000);
+    try {
+      const request = window.indexedDB.deleteDatabase(DB_NAME);
+      request.onsuccess = () => end('deleted');
+      request.onerror = () => end('NOT DELETED (' + tidy(String(request.error)) + ')');
+    } catch (e) {
+      end('NOT DELETED (' + tidy(String(e)) + ')');
+    }
+  });
+}
+
+/**
  * A kept small picture.
  * @param key the cover key.
  * @returns its bytes; null = none kept; an empty array = kept as "this book has no cover".

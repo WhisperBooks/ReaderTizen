@@ -6,6 +6,7 @@
 // itself while none is paired.
 
 import {startBooks} from './Books';
+import {forgetIfAsked} from './Forget';
 import {startKeep} from './Keep';
 import {startResume} from './Resume';
 import {libraryOnTop, openLibrary, setTvWords} from './Library';
@@ -79,7 +80,7 @@ async function start(): Promise<void> {
   log('started: ' + new Date().toString());
   log('engine: ' + navigator.userAgent);
   // (before anything kept is read)
-  startKeep();
+  startKeep(await forgetIfAsked());
   startResume();
   applyTheme();
   log('theme: ' + themeName() + ' (themes revision ' + themesRevision() + ')');

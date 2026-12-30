@@ -91,9 +91,13 @@ bookmarks: not told of yet.
 1.0.11 RAN TOO (09:41): after an install the open book was opened again, paused, 1.3 s after the
 start; Bedtime by the menu; Right held on an .mp3 book through a file's end into the next.
 "Cover titles are fine" (his word, 09:01).
+1.0.18 RAN (2026-12-30 06:34): two servers paired, 46 covers from the kept ones. LOOK ON THIS NETWORK
+found every server at the first go - two Zero 2 Ws and the Mac mini not yet updated - at 06:40. They had
+been "missing": both paired servers answered, so no look had begun by itself.
 
 ## Next
 
+0. Zip 19's Forget everything, on the TV.
 1. Zip 15's Technical details. A stick of FAT32, one of NTFS (Tizen.md 10).
    Zip 13's /playing: the PicoPanel (its 120) took the call on the TV, 2026-12-29 14:06; what its screen
    showed is not told of.
@@ -106,6 +110,8 @@ start; Bedtime by the menu; Right held on an .mp3 book through a file's end into
 
 ## Open, the owner's
 
+- A LOOK BY ITSELF when the Private library panel is opened (none in the last minute): proposed 2026-12-30, not
+  answered. A second asking of silent addresses was proposed with it: not needed, by that day's look.
 - THE READ-ALONG BOOKS' ADVANCED FEATURES ON AUDIOBOOKS (the owner, 2026-12-29 00:44:
   "Reading mode (Bedtime) etc [...] this does, however, need some thought"): Bedtime and Recall
   are there since zip 04 (Reading, Reading mode; Bedtime run on the TV, 1.0.11).
@@ -148,6 +154,7 @@ start; Bedtime by the menu; Right held on an .mp3 book through a file's end into
 - READERWEBOS and Epubunum's ui-design-1.md: the chosen cover's title and author (zip 09; he likes them);
   the bounce of a held OK (zip 12), if its remote has it.
 - READERWEBOS: Covers.ts openDb, one opening for all (zip 09 here).
+- EPUBUNUM, notes/ui-design-3.md 6 and reader-menu.md: developer mode and Forget everything are here too (zip 19).
 
 ## Zip 01 (on top of the empty repository): the reader
 
@@ -494,4 +501,23 @@ NO PACKAGE CHANGE. Files: CLAUDE.md, app/config.xml, src/Books.ts, Covers.ts, Se
 - ALSO THERE: missed checks of "Pi5" and "PicoPanel-c91c" in the same minutes, the computer's log
   with them (3944 - 3945 s, 13040 - 13045 s) - three machines at once; the cause NOT KNOWN.
 
-Last number used: 18
+## Zip 19 (on top of zip 18): developer mode, and Forget everything
+
+NO PACKAGE CHANGE. Files: CLAUDE.md, README.md, app/config.xml, notes/Tizen.md, src/Covers.ts, Keep.ts,
+MenuBox.ts, Tv.ts, main.ts; NEW: src/Forget.ts.
+- THE OWNER 2026-12-30 06:40: "There's no debug menu yet - we need a Forget Everything for testing via
+  Debug"; 06:41: "Debug mode must be enabled to show Forget Everything - Enable Debug by 7x OK in About".
+- The Delphi reader's (Epubunum's ui-design-3.md 6): About's Build, 7 times, on; 7 more, off; the foot counts from
+  the 3rd. Kept ("readerDebug"). With it on, the LIBRARY'S Settings end with Forget everything; Cancel is chosen first.
+- Forget.ts: a mark is written, the page begins anew, and that start forgets before anything is read: Keep.ts's copy
+  in "documents", the covers' database, the storage - the mark with it, last. That start takes nothing back
+  from the copy, even when it could not be deleted. Developer mode goes too, as in the Delphi reader.
+- NOT AS THERE: the reader is not ended, its page is loaded again; one that is not in 8 s ends the reader.
+- A NEW THING KEPT ANYWHERE ELSE must be added to Forget.ts.
+- A server is told nothing: this reader's old pairing stays in its list (no call for it: fpcBookManager's notes/unpair.md).
+- SEEN HERE in Chrome, against a stand-in for the TV's files: a pairing, bookmarks, theme and covers gone, a new
+  id, Public shown; an install after it brings the new id and no old pairing; the store's package; a TV that
+  refuses to delete the folder, has not the call, or refuses the writing.
+- NOT KNOWN UNTIL THE TV: that the page loads again there; deleteDirectory on "documents" (Tizen.md 9).
+
+Last number used: 19

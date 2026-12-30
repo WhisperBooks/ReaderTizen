@@ -44,6 +44,7 @@ interface TizenApi {
     resolve(path: string, done: (folder: OldFolder) => void, failed: (error: unknown) => void, mode: string): void;
     openFile(path: string, mode: string, makeFolders?: boolean): FileHandle;
     toURI(path: string): string;
+    deleteDirectory?(path: string, recursive: boolean, done: (path: string) => void, failed: (error: unknown) => void): void;
   };
 }
 
@@ -544,6 +545,24 @@ export async function readOwnBytes(path: string): Promise<Uint8Array | null> {
   } finally {
     file.close();
   }
+}
+
+/**
+ * Deletes one of the reader's own folders and all in it (Samsung's deleteDirectory, since Tizen 5.0).
+ * @param path the folder.
+ * @returns false when it was not there; fails in the TV's words.
+ */
+export async function deleteOwnFolder(path: string): Promise<boolean> {
+  const f = files();
+  if (!f || !isFolder(path)) {
+    return false;
+  }
+  if (typeof f.deleteDirectory !== 'function') {
+    throw new Error('this TV has not the call');
+  }
+  const call = f.deleteDirectory.bind(f);
+  await later<string>((done, failed) => call(path, true, done, failed));
+  return true;
 }
 
 /** A refusal to write bytes was said. */

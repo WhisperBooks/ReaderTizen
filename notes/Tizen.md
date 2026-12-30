@@ -235,6 +235,8 @@ Read 2026-12-29: Samsung's "Managing File Operations".
   "documents": the pairings are enciphered.
 - SEEN (1.0.9, 2026-12-29 01:22): it is written there and is there after the next install; the
   reader came up paired, 82 covers from the copy, nothing scanned. 44 kB written in 18 ms.
+- IT IS DELETED by Forget everything (zip 19): `deleteDirectory(path, recursive, ...)`, since Tizen 5.0, privilege
+  filesystem.write, a path like "documents/foo_dir" (Samsung's Filesystem API page, read 2026-12-30). TO SEE on the TV.
 - TO SEE, for the store: whether a store's update takes what is kept away as well.
 
 ## 10. A stick's file system

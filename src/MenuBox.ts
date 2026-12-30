@@ -18,6 +18,7 @@
 // while it is the one shown opens the link panel (ui-design-1 1, 6c:
 // "the link panel is the same row chosen again").
 
+import {openBox} from './Box';
 import {closeOverLibrary, openLinkPanel} from './LinkPanel';
 import {LIBRARY_NAMES, libraryShown, showLibrary, theServers} from './Servers';
 import {log} from './Log';
@@ -31,6 +32,7 @@ import {stepTheme, themeName} from './Themes';
 import {keepScreen, stepKeepScreen} from './ScreenOn';
 import {BookInfo, InfoAsked, textPages} from './BookInfo';
 import {Details} from './Details';
+import {askForget, debugOn, turnDebug} from './Forget';
 import {keepNow} from './Keep';
 import {exitReader} from './Tv';
 import {closeLayer, Item, KEY, Layer, make, openLayer} from './Ui';
@@ -140,6 +142,8 @@ const ROWS_SHOWN = 11;
 const ROW_PITCH = 76;
 /** A value of Book details longer than this opens in full: its row may cut it. */
 const VALUE_LONG = 55;
+/** Build pressed so many times in a row turns developer mode on, or off. */
+const DEBUG_PRESSES = 7;
 /** The characters of a page of a long text (the synopsis). */
 const TEXT_PAGE = 1200;
 
@@ -351,7 +355,8 @@ function openLookAndFeel(inLibrary: boolean): void {
 /**
  * Settings (reader-menu.md, "Submenu: Settings"): Look and Feel (in the
  * library - its book rows are the library's; a page's has the Theme),
- * Controls; then this reader's own - Keep the screen on.
+ * Controls; then this reader's own - Keep the screen on; last, in the
+ * library with developer mode on, Forget everything (zip 19).
  * @param inLibrary whether it is opened from the library's menu (else a page's).
  */
 function openSettings(inLibrary: boolean): void {
@@ -360,13 +365,16 @@ function openSettings(inLibrary: boolean): void {
     label: 'Look and Feel', more: true, run: () => openLookAndFeel(inLibrary),
     about: inLibrary ? 'The library\'s order and layout, which books it shows, the theme' : 'The theme'
   }];
+  const last: Row[] = inLibrary && debugOn() ? [{
+    label: 'Forget everything', run: askForget, about: 'For testing: the reader left as if just installed'
+  }] : [];
   openRows('Settings', rows.concat([
     {label: 'Controls', about: 'What the remote\'s keys do', more: true, run: openControls},
     {
       label: 'Keep the screen on', value: keepScreen(), step: stepKeepScreen,
       about: 'While a book plays the TV\'s screen saver is held off'
     }
-  ]), '');
+  ], last), '');
 }
 
 /**
@@ -410,7 +418,8 @@ export function openSelectLibrary(): void {
 
 /**
  * About: what this is, its build, and what it runs on. No Close row (the owner:
- * "it's pointless as back does the same thing"): Back closes it.
+ * "it's pointless as back does the same thing"): Back closes it. OK on Build,
+ * 7 times: developer mode (zip 19).
  * @param tv the TV's own words for itself ('' = not known).
  */
 function openAbout(tv: string): void {
@@ -424,11 +433,28 @@ function openAbout(tv: string): void {
     'epubunum servers or read from a USB stick.' + (tv ? '  This TV: ' + tv + '.' : '')));
   const list = make('div', 'rows');
   const build = make('div', 'row', 'Build ' + VERSION);
+  const foot = make('div', 'boxabout');
   list.appendChild(build);
   box.appendChild(list);
+  box.appendChild(foot);
+  // (ui-design-3 6: the 7th press of Build in a row turns developer mode; the foot says how many are left from the 3rd)
+  let presses = 0;
+  // Counts a press.
+  const press = (): void => {
+    const left = DEBUG_PRESSES - ++presses;
+    if (left > 0) {
+      foot.textContent = presses < 3 ? '' : left + (left === 1 ? ' more press' : ' more presses') + ': developer mode ' +
+        (debugOn() ? 'off' : 'on');
+      return;
+    }
+    presses = 0;
+    foot.textContent = '';
+    openBox('Developer mode', turnDebug() ? 'Developer mode is now on.\nThe library\'s menu, Settings, has Forget everything.' :
+      'Developer mode is now off.', [{label: 'OK'}]);
+  };
   layer.root.appendChild(box);
   layer.onBack = () => closeLayer(layer);
-  layer.setRows([[{key: 'build', el: build}]]);
+  layer.setRows([[{key: 'build', el: build, run: press}]]);
   openLayer(layer);
 }
 
